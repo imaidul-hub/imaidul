@@ -585,6 +585,64 @@ function addNotice(){
 function delNotice(id){ if (confirm('নোটিশটি মুছবেন?')) db.collection('notices').doc(id).delete().then(loadStats); }
 
 // ===== শিক্ষক ও রুটিন =====
+// ক্যাটাগরি: পদবি দেখে ভাগ করা হয় (বানানের ছোটখাটো ভিন্নতা ধরবে)
+const CATS = ['অধ্যক্ষ', 'উপাধ্যক্ষ', 'সহকারী অধ্যাপক', 'প্রভাষক', 'সহকারী শিক্ষক', 'ইবতেদায়ী', 'অন্যান্য'];
+// বাংলা টেক্সট এক রূপে আনা: ইউনিকোডের ভিন্ন রূপ (ী/ি, ূ/ু, ড়, ZWNJ) ও স্পেস/ড্যাশ বাদ
+const fold = x => String(x || '').normalize('NFC').replace(/[\s\-.\u200c\u200d]/g, '').replace(/ী/g, 'ি').replace(/ূ/g, 'ু').toLowerCase();
+const RXF = src => new RegExp(src.normalize('NFC').replace(/ী/g, 'ি').replace(/ূ/g, 'ু'), 'i');
+const EBT = RXF('[ইএ]বতেদায়[ীি]|ebtedayee|ibtidai');
+const QARI = RXF('ক্বারি|ক্বরি|qari');
+const QARI_LOOSE = RXF('(^|[^হ])কারি');   // 'কারী' (ক্ব ছাড়া), তবে 'সহকারী' নয়
+const RX_STAFF = RXF('কর্মচারী|পিয়ন|পিওন|দপ্তরি|দফতরি|নৈশ|প্রহরী|আয়া|ঝাড়ু|অফিসসহকারী|ক্লার্ক|কেরানি|staff|peon');
+const RX_PRINC = RXF('ধ্?য?ক্?ষ|প্রিন্সিপাল|principal');
+const RX_DEPUTY = RXF('উপ|deputy|vice|ভাইস');
+const RX_ASSTPROF = RXF('সহকারী(অধ্যাপক|প্রফেসর)|সহঃ?অধ্যাপক|assistantprofessor');
+const RX_LECT = RXF('প্রভা[ষস]ক|lecturer');
+const RX_LIB = RXF('গ্রন্থাগ[ার]*িক|লাইব্রেরিয়ান|librarian');
+const RX_PROF = RXF('অধ্যাপক|প্রফেসর|professor');
+const RX_TEACH = RXF('সহকারী|সহকারি|সহঃ|শিক্ষক|শিক্ষিকা|মৌলভী|মৌলবী|মাওলানা|assistant|teacher');
+// একটি টেক্সট থেকে ক্যাটাগরি (না পেলে অন্যান্য)
+function catFromText(raw, loose){
+  const d = fold(raw), K = n => CATS.indexOf(n);
+  if (!d) return K('অন্যান্য');
+  if (RX_STAFF.test(d)) return K('অন্যান্য');   // কর্মচারীরা অন্যান্য সেকশনে
+  if (EBT.test(d) || QARI.test(d) || (loose && QARI_LOOSE.test(d))) return K('ইবতেদায়ী');   // ক্বারীও ইবতেদায়ীতে
+  const princ = RX_PRINC.test(d);
+  if (princ && RX_DEPUTY.test(d)) return K('উপাধ্যক্ষ');
+  if (princ) return K('অধ্যক্ষ');
+  if (RX_ASSTPROF.test(d)) return K('সহকারী অধ্যাপক');
+  if (RX_LECT.test(d)) return K('প্রভাষক');
+  if (RX_LIB.test(d)) return K('সহকারী শিক্ষক');
+  if (RX_PROF.test(d)) return K('অন্যান্য');
+  if (RX_TEACH.test(d)) return K('সহকারী শিক্ষক');
+  return K('অন্যান্য');
+}
+const SKIP_KEYS = ['id', 'name', 'phone', 'email', 'mobile', 'password', 'uid'];
+function catOf(t){
+  const K = n => CATS.indexOf(n);
+  const dz = desigOf(t);
+  if (RX_STAFF.test(fold(dz))) return K('অন্যান্য');   // কর্মচারী: অন্য ঘর দেখার দরকার নেই
+  let c = catFromText(dz, true);
+  // পদবির ঘরে না পেলে শিক্ষকের অন্য ঘরগুলোতে খোঁজা (ঘরের নাম যা-ই হোক)
+  if (c === K('অন্যান্য')) {
+    for (const k in t) {
+      if (SKIP_KEYS.includes(k) || typeof t[k] !== 'string') continue;
+      const x = catFromText(t[k], false);
+      if (x !== K('অন্যান্য')) { c = x; break; }
+    }
+  }
+  // পদবি শিক্ষক/অন্যান্য হলে, কোনো ঘরে "ইবতেদায়ী" থাকলে ইবতেদায়ীতে
+  if (c === K('সহকারী শিক্ষক') || c === K('অন্যান্য')) {
+    for (const k in t) { if (k !== 'id' && typeof t[k] === 'string' && (EBT.test(fold(t[k])) || QARI.test(fold(t[k])))) return K('ইবতেদায়ী'); }
+  }
+  return c;
+}
+
+// admin এ পদবি সংরক্ষণ হয় desig ফিল্ডে
+const DESIG_FIELDS = ['desig','designation','post','position','title','role','পদবি'];
+const desigOf = t => { for (const f of DESIG_FIELDS) if (t[f]) return t[f]; return t.subject || ''; };
+// শিক্ষক ড্রপডাউনের ক্রম: অধ্যক্ষ, উপাধ্যক্ষ, সহকারী অধ্যাপক, প্রভাষক, সহকারী শিক্ষক, ইবতেদায়ী, অন্যান্য (একই পদে নামের ক্রম অপরিবর্তিত)
+const byCat = arr => arr.slice().sort((x, y) => catOf(x) - catOf(y));
 var teachers = [], rts = [], unsubT = null, unsubR = null, editT = null, editR = null;
 const DAYS = ['রবিবার','সোমবার','মঙ্গলবার','বুধবার','বৃহস্পতিবার','শুক্রবার','শনিবার'];
 const ORDER = [6,0,1,2,3,4,5];
@@ -628,7 +686,7 @@ function startData(){
   startExamPeriods();
   unsubT = db.collection('teachers').orderBy('name').onSnapshot(s => {
     teachers = s.docs.map(d => ({id:d.id, ...d.data()}));
-    const opts = teachers.map(t => `<option value="${t.id}">${esc(t.name)}${t.subject?' ('+esc(t.subject)+')':''}</option>`).join('');
+    const opts = byCat(teachers).map(t => `<option value="${t.id}">${esc(t.name)}${t.subject?' ('+esc(t.subject)+')':''}</option>`).join('');
     const kr = $('rt').value, kl = $('lt').value;
     const ka = $('pa').value, ks = $('ps').value;
     $('rt').innerHTML = opts; $('lt').innerHTML = opts; $('ps').innerHTML = '<option value="">-- প্রক্সি শিক্ষক বেছে নিন --</option><option value="__none__">🚫 শিক্ষক নেই</option>' + opts;
@@ -1424,7 +1482,7 @@ function startAssessPerms(){
 }
 function apRender(){
   const tv = $('apT').value, cv = $('apC').value;
-  $('apT').innerHTML = '<option value="">-- শিক্ষক বেছে নিন --</option>' + teachers.map(t => `<option value="${t.id}">${esc(t.name)}${t.subject?' ('+esc(t.subject)+')':''}</option>`).join('');
+  $('apT').innerHTML = '<option value="">-- শিক্ষক বেছে নিন --</option>' + byCat(teachers).map(t => `<option value="${t.id}">${esc(t.name)}${t.subject?' ('+esc(t.subject)+')':''}</option>`).join('');
   $('apC').innerHTML = '<option value="">-- শ্রেণি --</option>' + ALL_CLASSES.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join('');
   if (tv) $('apT').value = tv; if (cv) $('apC').value = cv;
   const subs = new Set();
@@ -1473,7 +1531,7 @@ function coRender(){
   const clsOpt = '<option value="">-- শ্রেণি --</option>' + ALL_CLASSES.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join('');
   $('coF').innerHTML = '<option value="">সব শ্রেণি</option>' + ALL_CLASSES.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join('');
   $('coC').innerHTML = clsOpt;
-  $('coT').innerHTML = '<option value="">-- শিক্ষক বেছে নিন --</option>' + teachers.map(t => `<option value="${t.id}">${esc(t.name)}${t.subject?' ('+esc(t.subject)+')':''}</option>`).join('');
+  $('coT').innerHTML = '<option value="">-- শিক্ষক বেছে নিন --</option>' + byCat(teachers).map(t => `<option value="${t.id}">${esc(t.name)}${t.subject?' ('+esc(t.subject)+')':''}</option>`).join('');
   if (tv) $('coT').value = tv; if (cv) $('coC').value = cv; if (fv) $('coF').value = fv;
   coFillSub();
   const list = coSubs.filter(x => !$('coF').value || x.class === $('coF').value)
