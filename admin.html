@@ -2039,7 +2039,20 @@ async function rmLoadExcel(file){
     rmAutoSave();
   } catch (e) { fail(e); }
 }
-
+// ===== ওয়েবভিউর জন্য: রোল-নাম কপি করে Excel-এ পেস্ট =====
+$('rmxTpl').insertAdjacentHTML('afterend', '<button type="button" class="act sec" id="rmxCopy">📋 নমুনা কপি করুন</button>');
+$('rmxCopy').onclick = () => {
+  const [la, lb] = rmLab(), one = rmType() === 'single';
+  const rows = [one ? ['রোল','নাম',la] : ['রোল','নাম',la,lb],
+    ...rmList.map(s => { const v = rmVals[s.id] || {a:'', b:''}; return one ? [s.roll, s.name, v.a] : [s.roll, s.name, v.a, v.b]; })];
+  const t = document.createElement('textarea');
+  t.value = rows.map(r => r.join('\t')).join('\n');
+  document.body.appendChild(t);
+  t.select();
+  const ok = document.execCommand('copy');
+  t.remove();
+  showMsg(ok ? '✅ কপি হয়েছে। Excel বা Google Sheets-এ পেস্ট করুন।' : 'কপি করা যায়নি', ok ? 'ok' : undefined);
+};
 
 </script>
 <script src="pwa.js"></script>
