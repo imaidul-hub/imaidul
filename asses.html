@@ -43,6 +43,14 @@ select,input.f{font:inherit;padding:12px;border-radius:12px;border:1px solid var
 .chip{display:inline-flex;align-items:center;gap:6px;padding:2px 4px 2px 10px;margin:2px;border-radius:999px;font-size:13px;background:rgba(15,122,74,.12);color:var(--pr);border:1px solid rgba(15,122,74,.35)}
 .chip button{border:0;background:transparent;color:var(--er);font-size:15px;cursor:pointer;padding:2px 6px}
 .pt{border-top:1px dashed var(--bd);padding:8px 0}
+.tb{display:flex;gap:8px;margin-bottom:12px}
+.tb button{flex:1;font:inherit;font-weight:700;padding:10px;border-radius:12px;border:1px solid var(--pr);background:transparent;color:var(--pr);cursor:pointer}
+.tb button.on{background:var(--pr);color:#fff}
+body.t2 #svb{display:none!important}
+#tmList .mk{width:64px}
+.tt{width:38px;flex:none;text-align:center;font-weight:700;font-size:13px}
+#tmBar{position:sticky;bottom:0;background:var(--bg);padding:8px 2px}
+#tmSt{font-weight:600;font-size:14px;text-align:center;min-height:22px}
 </style>
 <style id="sl-css">
 #sl{position:fixed;inset:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;background:#f4f8f5;transition:opacity .45s ease,visibility .45s ease}
@@ -74,6 +82,12 @@ body.sl-leave{opacity:0;transition:opacity .18s ease}
   <div id="main" class="hide">
     <div class="mu" id="who" style="margin:2px 2px 8px"></div>
 
+    <div class="tb">
+      <button type="button" id="tb1" class="on" onclick="showTab(1)">📝 মূল্যায়ন পরীক্ষা</button>
+      <button type="button" id="tb2" onclick="showTab(2)">📚 সাময়িকী পরীক্ষা</button>
+    </div>
+
+    <div id="tab1">
     <div class="card">
       <label class="l">শ্রেণি</label><select id="cls" onchange="onCls()"></select>
       <label class="l">বিষয়</label><select id="sub" onchange="loadSheet()"></select>
@@ -85,6 +99,29 @@ body.sl-leave{opacity:0;transition:opacity .18s ease}
 
     <div class="cnt" id="info"></div>
     <div id="list"><div class="empty">শ্রেণি ও বিষয় বেছে নিন</div></div>
+    </div>
+
+    <div id="tab2" class="hide">
+      <div class="card">
+        <label class="l">পরীক্ষার নাম</label><select id="tmE" onchange="tmLoad()"></select>
+        <label class="l">শ্রেণি</label><select id="tmC" onchange="tmFillSub();tmLoad()"></select>
+        <label class="l">বিষয়</label><select id="tmS" onchange="tmLoad()"></select>
+        <label class="l">নম্বরের ধরন</label>
+        <select id="tmT" onchange="tmTypeChange()">
+          <option value="auto">স্বয়ংক্রিয়</option>
+          <option value="mcq_cq">MCQ + CQ</option>
+          <option value="mcq_prac">MCQ + ব্যবহারিক</option>
+          <option value="single">শুধু একটি ঘর</option>
+        </select>
+        <div class="two">
+          <div><label class="l" id="tmLA">MCQ পূর্ণমান</label><input class="f" id="tmMA" inputmode="decimal" oninput="tmMaxInput()"></div>
+          <div id="tmWB"><label class="l" id="tmLB">CQ পূর্ণমান</label><input class="f" id="tmMB" inputmode="decimal" oninput="tmMaxInput()"></div>
+        </div>
+      </div>
+      <div class="cnt" id="tmInfo"></div>
+      <div id="tmList"><div class="empty">পরীক্ষা, শ্রেণি ও বিষয় বেছে নিন</div></div>
+      <div id="tmBar"><div id="tmSt"></div><button type="button" class="pbtn hide" id="tmBtn" onclick="tmSaveNow()">💾 নম্বর সংরক্ষণ করুন</button></div>
+    </div>
   </div>
 </div>
 
@@ -261,6 +298,166 @@ async function save(){
     }
   } catch (e) { $('st').textContent = '❌ সেভ হয়নি: ' + (e.code || e.message); }
   b.disabled = false;
+}
+
+// ===== সাময়িকী পরীক্ষা: অ্যাডমিনের "ফলাফল ইনপুট"-এর একই resultMarks কালেকশনে সেভ হয় =====
+var tmReady = false, tmSubs = [], tmExams = [], tmStu = [], tmVals = {}, tmTok = 0, tmNew = true;
+var tmDirty = new Set(), tmDirtyMeta = false, tmTimer = null, tmJob = null;
+
+const nfc = v => String(v == null ? '' : v).normalize('NFC').trim();
+const baseSub = v => nfc(v).replace(new RegExp('\\s*(১ম|২য়|৩য়|প্রথম|দ্বিতীয়)(\\s*পত্র)?$'.normalize('NFC')), '').trim();
+const tmNum = v => { const t = en(v == null ? '' : v).trim(); if (t === '') return {e: true}; return /^\d+(\.\d+)?$/.test(t) ? {v: parseFloat(t)} : {bad: true}; };
+const tmType = () => { const t = $('tmT').value, n = nfc($('tmS').value);
+  if (t !== 'auto') return t;
+  if (/\bict\b/i.test(n) || /আইসিটি|তথ্য\s*ও\s*যোগাযোগ/.test(n)) return 'mcq_prac';
+  return /\b(english|arabic)\b/i.test(n) || /ইংরেজি|ইংলিশ|আরবি/.test(n) ? 'single' : 'mcq_cq'; };
+const tmLab = () => ({mcq_prac: ['MCQ', 'ব্যবহারিক'], single: ['নম্বর', ''], mcq_cq: ['MCQ', 'CQ']})[tmType()];
+const tmStatus = (t, color) => { $('tmSt').textContent = t; $('tmSt').style.color = color || ''; };
+
+function showTab(n){
+  tmFlush();
+  document.body.classList.toggle('t2', n === 2);
+  [1, 2].forEach(i => { $('tab' + i).classList.toggle('hide', i !== n); $('tb' + i).classList.toggle('on', i === n); });
+  if (n === 2) tmInit();
+}
+
+async function tmInit(){
+  if (tmReady) return;
+  tmReady = true; tmStatus('লোড হচ্ছে...');
+  try {
+    const [sb, er, ep] = await Promise.all(['subjects', 'examRoutines', 'examPeriods'].map(n => db.collection(n).get()));
+    tmSubs = sb.docs.map(d => d.data());
+    tmExams = [...new Set([...er.docs.map(d => d.data().exam), ...ep.docs.map(d => d.data().name)].filter(Boolean))].sort((a, b) => a.localeCompare(b, 'bn'));
+    $('tmE').innerHTML = opts(tmExams, '-- পরীক্ষার নাম বেছে নিন --');
+    $('tmC').innerHTML = opts(classList(), '-- শ্রেণি বেছে নিন --');
+    tmFillSub();
+    tmStatus(classList().length ? '' : 'আপনাকে কোনো শ্রেণি ও বিষয়ের পারমিশন দেওয়া হয়নি। অ্যাডমিনের সাথে যোগাযোগ করুন।');
+  } catch (e) { tmReady = false; tmStatus('লোড করা যায়নি: ' + (e.code || e.message), 'var(--er)'); }
+}
+
+// শিক্ষক শুধু নিজের পারমিশন পাওয়া বিষয় দেখবেন; "বাংলা" পারমিশনে বাংলা ১ম ও ২য় পত্র দুটোই আসবে
+function tmSubjects(c){
+  const all = [...new Set(tmSubs.filter(x => x.class === c && x.name).map(x => x.name))];
+  let list = all;
+  if (!isAdmin) {
+    const mine = myPerms.filter(x => x.c === c).map(x => nfc(x.s));
+    list = all.filter(n => mine.includes(nfc(n)) || mine.includes(baseSub(n)));
+  }
+  return list.sort((a, b) => a.localeCompare(b, 'bn'));
+}
+function tmFillSub(){
+  const c = $('tmC').value, list = c ? tmSubjects(c) : [];
+  $('tmS').innerHTML = opts(list, c && !list.length ? 'এই শ্রেণিতে আপনার কোনো বিষয় নেই' : '-- বিষয় বেছে নিন --');
+}
+
+async function tmLoad(){
+  tmFlush();
+  const exam = $('tmE').value, c = $('tmC').value, s = $('tmS').value, t = ++tmTok;
+  tmStu = []; tmVals = {}; tmDirty = new Set(); tmDirtyMeta = false;
+  $('tmInfo').textContent = ''; tmStatus('');
+  $('tmBtn').classList.add('hide');
+  const empty = m => $('tmList').innerHTML = '<div class="empty">' + m + '</div>';
+  if (!exam || !c || !s) return empty('পরীক্ষা, শ্রেণি ও বিষয় বেছে নিন');
+  empty('লোড হচ্ছে...');
+  let saved;
+  try {
+    const d = await db.collection('resultMarks').doc([exam, c, s].join('|').replace(/\//g, '-')).get();
+    saved = d.exists ? d.data() : null;
+  } catch (e) { if (t === tmTok) empty('আগের নম্বর লোড করা যায়নি: ' + esc(e.code || e.message)); return; }
+  if (t !== tmTok) return;
+  tmNew = !saved;
+  tmStu = students.filter(x => sCls(x) === c).sort(cmpStu);
+  if (!tmStu.length) return empty('এই শ্রেণিতে কোনো শিক্ষার্থী নেই');
+  const mk = (saved && saved.marks) || {};
+  tmStu.forEach(x => { const m = mk[x.id] || {}; tmVals[x.id] = {a: m.a == null ? '' : String(m.a), b: m.b == null ? '' : String(m.b)}; });
+  $('tmT').value = (saved && saved.type) || 'auto';
+  $('tmMA').value = saved && saved.maxA != null ? saved.maxA : '';
+  $('tmMB').value = saved && saved.maxB != null ? saved.maxB : '';
+  if (saved) tmStatus('✔ আগে সেভ করা নম্বর দেখানো হচ্ছে');
+  tmRender();
+  $('tmBtn').classList.remove('hide');
+}
+
+function tmRender(){
+  const [la, lb] = tmLab(), one = tmType() === 'single';
+  $('tmLA').textContent = la + ' পূর্ণমান'; $('tmLB').textContent = lb + ' পূর্ণমান';
+  $('tmWB').classList.toggle('hide', one);
+  if (!tmStu.length) return;
+  const box = (id, k, ph) => `<input class="mk" inputmode="decimal" autocomplete="off" data-k="${k}" placeholder="${ph}" value="${esc(tmVals[id][k])}">`;
+  $('tmList').innerHTML = tmStu.map(s => { const rl = sRoll(s);
+    return `<div class="r" data-id="${s.id}"><div class="nm"><b>${esc(s.name)}</b><span class="mu">${rl ? 'রোল: ' + bn(esc(rl)) : '&nbsp;'}</span></div>`
+      + box(s.id, 'a', la) + (one ? '' : box(s.id, 'b', lb)) + '<span class="tt"></span></div>'; }).join('');
+  tmCheck();
+}
+
+function tmCheck(){
+  const ma = tmNum($('tmMA').value), mb = tmNum($('tmMB').value);
+  let given = 0;
+  $('tmList').querySelectorAll('.r').forEach(row => {
+    let sum = 0, any = false;
+    row.querySelectorAll('.mk').forEach(el => {
+      const n = tmNum(el.value), max = el.dataset.k === 'a' ? ma : mb;
+      el.classList.toggle('bad', !!(n.bad || (n.v != null && max.v != null && n.v > max.v)));
+      if (!n.e) any = true;
+      sum += n.v || 0;
+    });
+    if (any) given++;
+    row.querySelector('.tt').textContent = any ? bn(+sum.toFixed(2)) : '–';
+  });
+  $('tmInfo').textContent = `মোট ${bn(tmStu.length)} জন • নম্বর দেওয়া ${bn(given)} জন • ফাঁকা ${bn(tmStu.length - given)} জন`;
+}
+
+$('tmList').addEventListener('input', e => {
+  const row = e.target.closest('.r'), k = e.target.dataset.k;
+  if (!row || !k) return;
+  tmVals[row.dataset.id][k] = e.target.value;
+  tmDirty.add(row.dataset.id);
+  tmCheck(); tmSchedule();
+});
+function tmMaxInput(){ if (!tmStu.length) return; tmDirtyMeta = true; tmCheck(); tmSchedule(); }
+function tmTypeChange(){ if (!tmStu.length) return tmRender(); tmDirtyMeta = true; tmStu.forEach(s => tmDirty.add(s.id)); tmRender(); tmSchedule(); }
+
+// শুধু বদলানো শিক্ষার্থীর নম্বর সেভ হয়
+function tmSchedule(){
+  clearTimeout(tmTimer);
+  const exam = $('tmE').value, c = $('tmC').value, s = $('tmS').value, type = tmType();
+  const ma = tmNum($('tmMA').value), mb = tmNum($('tmMB').value), one = type === 'single';
+  const stu = tmStu, vals = tmVals, dirty = tmDirty;
+  tmJob = async () => {
+    if (!isAdmin && !tmSubjects(c).includes(s)) return tmStatus('এই বিষয়ে নম্বর দেওয়ার পারমিশন আপনার নেই', 'var(--er)');
+    const marks = {};
+    let wrong = ma.bad || (!one && mb.bad);
+    stu.filter(x => dirty.has(x.id)).forEach(x => {
+      const a = tmNum(vals[x.id].a), b = one ? {e: true} : tmNum(vals[x.id].b);
+      if (a.bad || b.bad || (a.v != null && ma.v != null && a.v > ma.v) || (b.v != null && mb.v != null && b.v > mb.v)) { wrong = true; return; }
+      marks[x.id] = {roll: +en(sRoll(x)) || 0, name: x.name || '', a: a.v == null ? null : a.v, b: b.v == null ? null : b.v, absent: !!(a.e && b.e)};
+    });
+    if (wrong) return tmStatus('❌ সেভ হয়নি: লাল বা ভুল ঘরগুলো ঠিক করুন', 'var(--er)');
+    const d = {exam, class: c, subject: s, type, maxA: ma.v == null ? null : ma.v, maxB: one || mb.v == null ? null : mb.v,
+      by: auth.currentUser.email || '', updatedAt: firebase.firestore.FieldValue.serverTimestamp()};
+    if (Object.keys(marks).length) d.marks = marks;
+    if (tmNew) d.published = false;
+    tmStatus('⏳ সেভ হচ্ছে...');
+    try {
+      await db.collection('resultMarks').doc([exam, c, s].join('|').replace(/\//g, '-')).set(d, {merge: true});
+      if (dirty === tmDirty) tmNew = false;
+      tmStatus('✅ সেভ হয়েছে (' + s + ')', 'var(--pr)');
+    } catch (e) { tmStatus('❌ সেভ হয়নি: ' + (e.code || e.message), 'var(--er)'); }
+  };
+  tmStatus('⏳ সেভ হবে...');
+  tmTimer = setTimeout(tmFlush, 1200);
+}
+// বিষয় বা ট্যাব বদলের আগে বাকি থাকা সেভ সাথে সাথে করে
+function tmFlush(){
+  clearTimeout(tmTimer);
+  const job = tmJob; tmJob = null;
+  if (job) job();
+}
+window.addEventListener('pagehide', tmFlush);
+// সংরক্ষণ বাটন: অপেক্ষা না করে সাথে সাথে সেভ
+function tmSaveNow(){
+  if (!tmDirty.size && !tmDirtyMeta) return tmStatus(tmNew ? 'আগে নম্বর লিখুন' : '✔ কোনো নতুন পরিবর্তন নেই, নম্বর সেভ করা আছে');
+  tmSchedule(); tmFlush();
 }
 
 async function boot(u){
