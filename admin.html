@@ -1922,7 +1922,32 @@ async function rmxSave(exam, cls){
   });
     return {ok: true, msg: (old.exists ? '✅ আপডেট হয়েছে' : '✅ Excel সেভ হয়েছে')
     + ' (অপ্রকাশিত)। উপরের তালিকা থেকে বেছে "প্রকাশ করুন" চাপুন।'};}
-
+// ===== বিষয়ের ড্রপডাউনে কতজনের নম্বর ইনপুট হয়েছে =====
+var rmCnt = {}, rmCntKey = '', rmCntUnsub = null;
+function rmShowCnt(){
+  const ready = $('rmE').value && $('rmC').value;
+  [...$('rmS').options].forEach(o => {
+    if (o.value) o.textContent = o.value + (ready ? ' (' + bn(rmCnt[o.value] || 0) + ' জন)' : '');
+  });
+}
+function rmWatchCnt(){
+  const exam = $('rmE').value, cls = $('rmC').value, key = exam + '|' + cls;
+  if (key === rmCntKey) return rmShowCnt();
+  if (rmCntUnsub) rmCntUnsub();
+  rmCntUnsub = null; rmCnt = {}; rmCntKey = key; rmShowCnt();
+  if (!exam || !cls) return;
+  rmCntUnsub = db.collection('resultMarks').where('exam','==',exam).where('class','==',cls).onSnapshot(q => {
+    rmCnt = {};
+    q.docs.forEach(d => {
+      const x = d.data();
+      rmCnt[x.subject] = Object.values(x.marks || {}).filter(m => m.a != null || m.b != null).length;
+    });
+    rmShowCnt();
+  }, e => { console.error(e); rmCntKey = ''; });
+}
+const rmFillSubOld = rmFillSub;
+rmFillSub = function(){ rmFillSubOld(); rmWatchCnt(); };
+$('rmE').addEventListener('change', rmWatchCnt);
 </script>
 <script src="pwa.js"></script>
 <script id="sl-js">
