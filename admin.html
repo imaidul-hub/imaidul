@@ -1948,6 +1948,99 @@ function rmWatchCnt(){
 const rmFillSubOld = rmFillSub;
 rmFillSub = function(){ rmFillSubOld(); rmWatchCnt(); };
 $('rmE').addEventListener('change', rmWatchCnt);
+//এক্সেল থেকে লোড
+  
+// ===== বিষয়ভিত্তিক: Excel থেকে নম্বরের ঘরে লোড =====
+(function(){
+  $('rmSt').insertAdjacentHTML('afterend',
+      '<div style="margin-top:12px;border-top:1px solid var(--bd);padding-top:10px">'
+    + '<b>📥 Excel থেকে নম্বর লোড</b>'
+    + '<div class="mu">কলাম: রোল | MCQ | CQ (বা ব্যবহারিক)। একটি ঘরের বিষয়ে: রোল | নম্বর</div>'
+    + '<input type="file" id="rmxF" accept=".xlsx,.xls,.csv">'
+    + '<button type="button" class="act sec" id="rmxTpl">⬇️ নমুনা Excel ডাউনলোড</button></div>');
+  $('rmxF').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) rmLoadExcel(f); };
+  $('rmxTpl').onclick = async () => {
+    try {
+      await loadXLSX();
+      const [la, lb] = rmLab(), one = rmType() === 'single';
+      const rows = [one ? ['রোল','নাম',la] : ['রোল','নাম',la,lb],
+        ...rmList.map(s => { const v = rmVals[s.id] || {a:'', b:''}; return one ? [s.roll, s.name, v.a] : [s.roll, s.name, v.a, v.b]; })];
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(rows), 'Marks');
+      XLSX.writeFile(wb, ($('rmC').value + ' ' + $('rmS').value + '.xlsx').replace(/[\\/:*?"<>|]/g, '-'));
+    } catch (e) { fail(e); }
+  };
+})();
+
+async function rmLoadExcel(file){
+  const tok = rmTok;
+  try {
+    await loadXLSX();
+    const isCsv = /\.csv$/i.test(file.name);
+    const wb = XLSX.read(isCsv ? await file.text() : await file.arrayBuffer(), {type: isCsv ? 'string' : 'array', raw: isCsv});
+    const grid = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], {header: 1, defval: ''});
+    if (tok !== rmTok) return;   // মাঝে বিষয় বদলে গেলে বাতিল
+
+    const txt = v => String(v == null ? '' : v).normalize('NFC').trim();
+    const find = (row, re) => row.findIndex(c => new RegExp(re.normalize('NFC'), 'i').test(txt(c)));
+    const type = rmType(), one = type === 'single', [la, lb] = rmLab();
+
+    const h = grid.findIndex(r => find(r, '^(রোল|roll)') >= 0);
+    if (h < 0) return showMsg('Excel-এ "রোল" লেখা হেডার পাওয়া যায়নি');
+    const head = grid[h], cr = find(head, '^(রোল|roll)');
+    let ca, cb = -1;
+    if (one) {
+      ca = find(head, 'নম্বর|প্রাপ্ত|mark');
+      if (ca < 0) ca = find(head, 'মোট|total');
+    } else {
+      ca = find(head, 'mcq|বহু|অভি|objective');
+      cb = find(head, type === 'mcq_prac' ? 'ব্যব|prac' : '^cq|সৃজ|রচনা|লিখিত|written');
+    }
+    if (ca < 0 || (!one && cb < 0)) return showMsg('Excel-এ ' + (one ? '"নম্বর"' : '"' + la + '" ও "' + lb + '"') + ' কলাম পাওয়া যায়নি');
+
+    const byRoll = {};
+    rmList.forEach(s => { if (+s.roll) byRoll[+s.roll] = s.id; });
+    const [ma, mb] = rmMax();
+    const next = {}, seen = new Set(), missing = [], wrong = [];
+    const isAbsent = t => /^(-|—|a|ab|abs|absent|অনুপস্থিত)$/i.test(t);
+
+    for (const row of grid.slice(h + 1)) {
+      const r = rmNum(row[cr]);
+      if (r.v == null) continue;
+      const id = byRoll[r.v];
+      if (!id) { missing.push(bn(r.v)); continue; }
+      if (seen.has(r.v)) return showMsg('Excel-এ রোল ' + bn(r.v) + ' একাধিকবার আছে');
+      seen.add(r.v);
+      const val = {...(rmVals[id] || {a: '', b: ''})};
+      let changed = false;
+      [['a', ca, ma], ['b', cb, mb]].forEach(([k, c, max]) => {
+        if (c < 0) return;
+        const t = txt(row[c]);
+        if (t === '') return;                       // ফাঁকা ঘর আগের নম্বর বদলায় না
+        if (isAbsent(t)) { val[k] = ''; changed = true; return; }
+        const n = rmNum(t);
+        if (n.bad || (max.v != null && n.v > max.v)) wrong.push(bn(r.v));
+        val[k] = n.bad ? t : String(n.v);
+        changed = true;
+      });
+      if (changed) next[id] = val;
+    }
+
+    const count = Object.keys(next).length;
+    if (!count) return showMsg('এই শ্রেণির রোলের সাথে মেলে এমন কোনো নম্বর পাওয়া যায়নি');
+    if (!confirm($('rmC').value + ' • ' + $('rmS').value + ' • ' + $('rmE').value
+      + '\n' + bn(count) + ' জনের নম্বর ঘরে বসবে (আগের নম্বর থাকলে বদলে যাবে)।'
+      + (missing.length ? '\nশ্রেণিতে নেই এমন রোল: ' + missing.join(', ') : '')
+      + (wrong.length ? '\nভুল নম্বর আছে, রোল: ' + [...new Set(wrong)].join(', ') + ' (ঠিক না করা পর্যন্ত সেভ হবে না)' : ''))) return;
+    if (tok !== rmTok) return;
+
+    Object.assign(rmVals, next);
+    rmRender();
+    rmAutoSave();
+  } catch (e) { fail(e); }
+}
+
+
 </script>
 <script src="pwa.js"></script>
 <script id="sl-js">
