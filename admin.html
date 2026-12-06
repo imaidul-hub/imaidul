@@ -74,6 +74,7 @@ input.rm-in{width:60px;flex:none;padding:8px 2px;text-align:center;margin:0}
 input.rm-in.bad{border-color:var(--er);background:rgba(220,38,38,.08)}
 .rmt{width:64px;flex:none;text-align:center;font-size:13px;font-weight:700;color:var(--pr)}
 .rmab{display:inline-block;font-size:11px;font-weight:700;background:#fee2e2;color:var(--er);border-radius:999px;padding:1px 7px}
+.rm3 .rmc,.rm3 input.rm-in{width:46px}.rm3 .rmt{width:44px}
 .login{max-width:380px;margin:40px auto}
 </style>
 <style id="sl-css">
@@ -430,9 +431,10 @@ body.sl-leave{opacity:0;transition:opacity .18s ease}
         <select id="rmS"></select>
         <div class="mu">নম্বরের ধরন</div>
         <select id="rmT">
-          <option value="auto">স্বয়ংক্রিয় (ICT → MCQ + ব্যবহারিক, ইংরেজি/আরবি → একটি ঘর)</option>
+          <option value="auto">স্বয়ংক্রিয় (ICT → MCQ + ব্যবহারিক; আলিমের ICT → MCQ + CQ + ব্যবহারিক, ইংরেজি/আরবি → একটি ঘর)</option>
           <option value="mcq_cq">MCQ + CQ</option>
           <option value="mcq_prac">MCQ + ব্যবহারিক</option>
+          <option value="mcq_cq_prac">MCQ + CQ + ব্যবহারিক</option>
           <option value="single">শুধু একটি ঘর (MCQ/ব্যবহারিক নেই)</option>
         </select>
         <div id="rmHint" class="mu"></div>
@@ -441,9 +443,10 @@ body.sl-leave{opacity:0;transition:opacity .18s ease}
         <div class="row2">
           <div><div class="mu" id="rmLA">MCQ পূর্ণমান (ঐচ্ছিক)</div><input id="rmMA" inputmode="decimal" placeholder="যেমন: 25"></div>
           <div id="rmWB"><div class="mu" id="rmLB">CQ পূর্ণমান (ঐচ্ছিক)</div><input id="rmMB" inputmode="decimal" placeholder="যেমন: 75"></div>
+          <div id="rmWC" style="display:none"><div class="mu" id="rmLC">ব্যবহারিক পূর্ণমান (ঐচ্ছিক)</div><input id="rmMC" inputmode="decimal" placeholder="যেমন: 25"></div>
         </div>
         <div id="rmSum" class="mu" style="margin:8px 0"></div>
-        <div class="rmh"><span style="width:34px">রোল</span><div class="rmn">নাম</div><span class="rmc" id="rmHA">MCQ</span><span class="rmc" id="rmHB">CQ</span><span class="rmt" style="color:var(--mu)">মোট</span></div>
+        <div class="rmh"><span style="width:34px">রোল</span><div class="rmn">নাম</div><span class="rmc" id="rmHA">MCQ</span><span class="rmc" id="rmHB">CQ</span><span class="rmc" id="rmHC" style="display:none">ব্যবহারিক</span><span class="rmt" style="color:var(--mu)">মোট</span></div>
         <div id="rmL"></div>
         <label style="display:flex;gap:8px;align-items:center;margin:10px 0 4px;cursor:pointer"><input type="checkbox" id="rmPubChk" style="width:auto;margin:0;display:none"></label>
         <button class="act" onclick="rmSave()">💾 ডাটাবেসে সেভ করুন</button>
@@ -1649,8 +1652,9 @@ var rmVals = {}, rmList = [], rmTok = 0, rmReady = false, rmPub = false, rmExist
 const rmNum = v => { const t = String(v == null ? '' : v).trim().replace(/[০-৯]/g, d => '০১২৩৪৫৬৭৮৯'.indexOf(d)); if (t === '') return {e: true}; return /^\d+(\.\d+)?$/.test(t) ? {v: parseFloat(t)} : {bad: true}; };
 const rmIsIct = n => /\bict\b/i.test(n || '') || /আইসিটি|তথ্য\s*ও\s*যোগাযোগ/.test(n || '');
 const rmIsOne = n => /\b(english|arabic)\b/i.test(n || '') || /ইংরেজি|ইংলিশ|আরবি/.test(n || '');
-const rmType = () => { const t = $('rmT').value; return t !== 'auto' ? t : (rmIsIct($('rmS').value) ? 'mcq_prac' : (rmIsOne($('rmS').value) ? 'single' : 'mcq_cq')); };
-const rmLab = () => { const t = rmType(); return t === 'mcq_prac' ? ['MCQ', 'ব্যবহারিক'] : (t === 'single' ? ['নম্বর', ''] : ['MCQ', 'CQ']); };
+const rmIsAlim = () => /আলিম/.test($('rmC').value || '');
+const rmType = () => { const t = $('rmT').value; return t !== 'auto' ? t : (rmIsIct($('rmS').value) ? (rmIsAlim() ? 'mcq_cq_prac' : 'mcq_prac') : (rmIsOne($('rmS').value) ? 'single' : 'mcq_cq')); };
+const rmLab = () => { const t = rmType(); return t === 'mcq_cq_prac' ? ['MCQ', 'CQ', 'ব্যবহারিক'] : t === 'mcq_prac' ? ['MCQ', 'ব্যবহারিক'] : (t === 'single' ? ['নম্বর', ''] : ['MCQ', 'CQ']); };
 const rmId = () => [$('rmE').value, $('rmC').value, $('rmS').value].join('|').replace(/\//g, '-');
 
 function rmReset(){ rmTok++; rmVals = {}; rmList = []; rmReady = false; rmPub = false; rmExists = false; $('rmBox').classList.add('hide'); $('rmL').innerHTML = ''; }
@@ -1681,10 +1685,11 @@ async function rmLoad(){
   let prev = saved;
   if (!prev) { try { const q = await db.collection('resultMarks').where('class', '==', cls).where('subject', '==', sub).limit(1).get(); if (!q.empty) prev = q.docs[0].data(); } catch (e) {} if (tok !== rmTok) return; }
   const mk = (saved && saved.marks) || {};
-  rmList.forEach(s => { const m = mk[s.id] || {}; rmVals[s.id] = {a: m.a == null ? '' : String(m.a), b: m.b == null ? '' : String(m.b)}; });
+  rmList.forEach(s => { const m = mk[s.id] || {}; rmVals[s.id] = {a: m.a == null ? '' : String(m.a), b: m.b == null ? '' : String(m.b), c: m.c == null ? '' : String(m.c)}; });
   $('rmT').value = prev && prev.type ? prev.type : 'auto';
   $('rmMA').value = prev && prev.maxA != null ? prev.maxA : '';
   $('rmMB').value = prev && prev.maxB != null ? prev.maxB : '';
+  $('rmMC').value = prev && prev.maxC != null ? prev.maxC : '';
   rmExists = !!saved; rmPub = !!(saved && saved.published === true); $('rmPubChk').checked = rmPub;
   $('rmHint').textContent = saved ? '✅ আগে সেভ করা নম্বর দেখানো হচ্ছে। বদলে আবার সেভ করলে আপডেট হবে।' : '';
   rmPubUi();
@@ -1692,31 +1697,35 @@ async function rmLoad(){
   rmRender();
 }
 function rmRender(){
-  const [la, lb] = rmLab();
-  const one = rmType() === 'single';
+  const [la, lb, lc] = rmLab();
+  const one = rmType() === 'single', three = rmType() === 'mcq_cq_prac';
+  $('rmBox').classList.toggle('rm3', three);
   $('rmHA').textContent = la; $('rmHB').textContent = lb; $('rmHB').style.display = one ? 'none' : ''; $('rmWB').style.display = one ? 'none' : '';
-  $('rmLA').textContent = la + ' পূর্ণমান (ঐচ্ছিক)'; $('rmLB').textContent = lb + ' পূর্ণমান (ঐচ্ছিক)';
-  $('rmL').innerHTML = rmList.map(s => { const v = rmVals[s.id] || {a: '', b: ''};
+  $('rmHC').textContent = lc || ''; $('rmHC').style.display = three ? '' : 'none'; $('rmWC').style.display = three ? '' : 'none';
+  $('rmLA').textContent = la + ' পূর্ণমান (ঐচ্ছিক)'; $('rmLB').textContent = lb + ' পূর্ণমান (ঐচ্ছিক)'; $('rmLC').textContent = (lc || '') + ' পূর্ণমান (ঐচ্ছিক)';
+  $('rmL').innerHTML = rmList.map(s => { const v = rmVals[s.id] || {a: '', b: '', c: ''};
     return `<div class="rmr" data-id="${s.id}"><span class="roll" style="min-width:34px">${bn(s.roll || '–')}</span><div class="rmn"><b>${esc(s.name)}</b></div>`
       + `<input class="rm-in" data-k="a" inputmode="decimal" autocomplete="off" placeholder="${la}" value="${esc(v.a)}">`
       + (one ? '' : `<input class="rm-in" data-k="b" inputmode="decimal" autocomplete="off" placeholder="${lb}" value="${esc(v.b)}">`)
+      + (three ? `<input class="rm-in" data-k="c" inputmode="decimal" autocomplete="off" placeholder="${lc}" value="${esc(v.c || '')}">` : '')
       + `<div class="rmt"></div></div>`; }).join('');
   $('rmL').querySelectorAll('.rmr').forEach(rmRow);
   rmSummary();
 }
-function rmMax(){ return [rmNum($('rmMA').value), rmNum($('rmMB').value)]; }
+function rmMax(){ return [rmNum($('rmMA').value), rmNum($('rmMB').value), rmNum($('rmMC').value)]; }
 function rmRow(row){
-  const ib = row.querySelector('[data-k=b]'), a = rmNum(row.querySelector('[data-k=a]').value), b = ib ? rmNum(ib.value) : {e: true}, [ma, mb] = rmMax();
+  const ib = row.querySelector('[data-k=b]'), ic = row.querySelector('[data-k=c]'), a = rmNum(row.querySelector('[data-k=a]').value), b = ib ? rmNum(ib.value) : {e: true}, c = ic ? rmNum(ic.value) : {e: true}, [ma, mb, mc] = rmMax();
   const over = (x, m) => x.v != null && m.v != null && x.v > m.v;
   row.querySelector('[data-k=a]').classList.toggle('bad', !!(a.bad || over(a, ma)));
   if (ib) ib.classList.toggle('bad', !!(b.bad || over(b, mb)));
+  if (ic) ic.classList.toggle('bad', !!(c.bad || over(c, mc)));
   const t = row.querySelector('.rmt');
-  if (a.e && b.e) t.innerHTML = '<span class="rmab">অনুপস্থিত</span>';
-  else t.textContent = bn(+((a.v || 0) + (b.v || 0)).toFixed(2));
+  if (a.e && b.e && c.e) t.innerHTML = '<span class="rmab">অনুপস্থিত</span>';
+  else t.textContent = bn(+((a.v || 0) + (b.v || 0) + (c.v || 0)).toFixed(2));
 }
 function rmSummary(){
   let ab = 0, bad = 0;
-  $('rmL').querySelectorAll('.rmr').forEach(r => { const ib = r.querySelector('[data-k=b]'), a = rmNum(r.querySelector('[data-k=a]').value), b = ib ? rmNum(ib.value) : {e: true}; if (a.e && b.e) ab++; });
+  $('rmL').querySelectorAll('.rmr').forEach(r => { const ib = r.querySelector('[data-k=b]'), ic = r.querySelector('[data-k=c]'), a = rmNum(r.querySelector('[data-k=a]').value), b = ib ? rmNum(ib.value) : {e: true}, c = ic ? rmNum(ic.value) : {e: true}; if (a.e && b.e && c.e) ab++; });
   bad = $('rmL').querySelectorAll('.rm-in.bad').length;
   $('rmSum').innerHTML = 'মোট ' + bn(rmList.length) + ' জন • উপস্থিত ' + bn(rmList.length - ab) + ' জন • অনুপস্থিত ' + bn(ab) + ' জন' + (bad ? ' • <span style="color:var(--er)">⚠️ ' + bn(bad) + 'টি ঘরে ভুল নম্বর</span>' : '');
 }
@@ -1724,10 +1733,10 @@ $('rmE').onchange = rmLoad;
 $('rmC').onchange = () => { rmFillSub(); rmLoad(); };
 $('rmS').onchange = rmLoad;
 $('rmT').onchange = () => { if (!$('rmBox').classList.contains('hide')) rmRender(); };
-['rmMA', 'rmMB'].forEach(id => $(id).addEventListener('input', () => { $('rmL').querySelectorAll('.rmr').forEach(rmRow); rmSummary(); }));
+['rmMA', 'rmMB', 'rmMC'].forEach(id => $(id).addEventListener('input', () => { $('rmL').querySelectorAll('.rmr').forEach(rmRow); rmSummary(); }));
 $('rmL').addEventListener('input', e => { const row = e.target.closest('.rmr'); if (!row || !e.target.dataset.k) return; rmVals[row.dataset.id][e.target.dataset.k] = e.target.value; rmRow(row); rmSummary(); });
 $('rmL').addEventListener('input', e => { if (e.target.dataset.k) rmAutoSave(); });
-['rmMA', 'rmMB'].forEach(id => $(id).addEventListener('input', rmAutoSave));
+['rmMA', 'rmMB', 'rmMC'].forEach(id => $(id).addEventListener('input', rmAutoSave));
 $('rmL').addEventListener('keydown', e => { if (e.key !== 'Enter' || !e.target.classList.contains('rm-in')) return; e.preventDefault(); const all = [...$('rmL').querySelectorAll('.rm-in')], n = all[all.indexOf(e.target) + 1]; if (n) { n.focus(); n.select(); } });
 function rmMsg(t, type){
   if (!rmAuto) showMsg(t, type);
@@ -1747,19 +1756,20 @@ function rmSave(auto){
   if (busy) { if (auto) { clearTimeout(rmAutoT); rmAutoT = setTimeout(() => rmSave(true), 1500); return; } return rmMsg('সেভ হচ্ছে, একটু অপেক্ষা করুন...'); }
   const exam = $('rmE').value, cls = $('rmC').value, sub = $('rmS').value;
   if (!exam || !cls || !sub) return rmMsg('পরীক্ষা, শ্রেণি ও বিষয় বেছে নিন');
-  const one = rmType() === 'single', [ma, mb] = rmMax();
-  if (ma.bad || (!one && mb.bad)) return rmMsg('পূর্ণমান ঠিকভাবে লিখুন (শুধু সংখ্যা)');
+  const one = rmType() === 'single', three = rmType() === 'mcq_cq_prac', [ma, mb, mc] = rmMax();
+  if (ma.bad || (!one && mb.bad) || (three && mc.bad)) return rmMsg('পূর্ণমান ঠিকভাবে লিখুন (শুধু সংখ্যা)');
   const marks = {}; let ab = 0;
   for (const s of rmList) {
-    const v = rmVals[s.id] || {a: '', b: ''}, a = rmNum(v.a), b = one ? {e: true} : rmNum(v.b);
-    if (a.bad || b.bad) return rmMsg('রোল ' + bn(s.roll) + ' (' + s.name + '): নম্বর শুধু সংখ্যা হতে হবে');
+    const v = rmVals[s.id] || {a: '', b: '', c: ''}, a = rmNum(v.a), b = one ? {e: true} : rmNum(v.b), c = three ? rmNum(v.c) : {e: true};
+    if (a.bad || b.bad || c.bad) return rmMsg('রোল ' + bn(s.roll) + ' (' + s.name + '): নম্বর শুধু সংখ্যা হতে হবে');
     if (a.v != null && ma.v != null && a.v > ma.v) return rmMsg('রোল ' + bn(s.roll) + ' (' + s.name + '): ' + rmLab()[0] + ' নম্বর পূর্ণমানের বেশি');
     if (b.v != null && mb.v != null && b.v > mb.v) return rmMsg('রোল ' + bn(s.roll) + ' (' + s.name + '): ' + rmLab()[1] + ' নম্বর পূর্ণমানের বেশি');
-    const absent = !!(a.e && b.e); if (absent) ab++;
-    marks[s.id] = {roll: +s.roll || 0, name: s.name || '', a: a.v == null ? null : a.v, b: b.v == null ? null : b.v, absent};
+    if (c.v != null && mc.v != null && c.v > mc.v) return rmMsg('রোল ' + bn(s.roll) + ' (' + s.name + '): ' + rmLab()[2] + ' নম্বর পূর্ণমানের বেশি');
+    const absent = !!(a.e && b.e && c.e); if (absent) ab++;
+    marks[s.id] = {roll: +s.roll || 0, name: s.name || '', a: a.v == null ? null : a.v, b: b.v == null ? null : b.v, c: c.v == null ? null : c.v, absent};
   }
   if (!auto && !confirm(cls + ' • ' + sub + ' • ' + exam + '\nউপস্থিত ' + bn(rmList.length - ab) + ' জন, অনুপস্থিত ' + bn(ab) + ' জন।\nনম্বর সংরক্ষণ করবেন?')) return;
-  const d = {exam, class: cls, subject: sub, type: rmType(), maxA: ma.v == null ? null : ma.v, maxB: one || mb.v == null ? null : mb.v, marks, updatedAt: firebase.firestore.FieldValue.serverTimestamp()};
+  const d = {exam, class: cls, subject: sub, type: rmType(), maxA: ma.v == null ? null : ma.v, maxB: one || mb.v == null ? null : mb.v, maxC: !three || mc.v == null ? null : mc.v, marks, updatedAt: firebase.firestore.FieldValue.serverTimestamp()};
   if (!auto) d.published = !!$('rmPubChk').checked;      // অটো-সেভে প্রকাশের অবস্থা বদলায় না (merge)
   else if (!rmExists) d.published = false;
   d.by = (auth.currentUser && auth.currentUser.email) || '';
@@ -1784,7 +1794,7 @@ function rmDelete(){
   if (!rmExists) return;
   if (!confirm('"' + $('rmC').value + ' • ' + $('rmS').value + ' • ' + $('rmE').value + '" এর সেভ করা নম্বর ডাটাবেস থেকে মুছে ফেলবেন?')) return;
   clearTimeout(rmAutoT);
-  guard(db.collection('resultMarks').doc(rmId()).delete()).then(() => { rmExists = false; rmPub = false; $('rmPubChk').checked = false; rmList.forEach(s => rmVals[s.id] = {a: '', b: ''}); rmRender(); rmPubUi(); $('rmHint').textContent = ''; rmMsg('✅ মুছে ফেলা হয়েছে', 'ok'); }).catch(fail);
+  guard(db.collection('resultMarks').doc(rmId()).delete()).then(() => { rmExists = false; rmPub = false; $('rmPubChk').checked = false; rmList.forEach(s => rmVals[s.id] = {a: '', b: '', c: ''}); rmRender(); rmPubUi(); $('rmHint').textContent = ''; rmMsg('✅ মুছে ফেলা হয়েছে', 'ok'); }).catch(fail);
 }
   
 // ===== ফলাফল সেকশন: "এক্সেল থেকে | ইনপুট থেকে" ট্যাব =====
@@ -1858,13 +1868,14 @@ async function rmxSave(exam, cls){
   const done = {};   // একই বিষয়ের পত্রগুলোর পূর্ণমান একবারই বসবে
 
   docs.forEach(d => {
-    const labs = d.type === 'single' ? ['নম্বর'] : d.type === 'mcq_prac' ? ['MCQ','ব্যবহারিক'] : ['MCQ','CQ'];
+    const labs = d.type === 'single' ? ['নম্বর'] : d.type === 'mcq_cq_prac' ? ['MCQ','CQ','ব্যবহারিক'] : d.type === 'mcq_prac' ? ['MCQ','ব্যবহারিক'] : ['MCQ','CQ'];
     const group = docs.filter(x => x.base === d.base);
 
     let head = d.name;
     if (!done[d.base]) {
-      const known = group.every(x => x.maxA != null && (x.type === 'single' || x.maxB != null));
-      if (known) head += '-' + group.reduce((t,x) => t + x.maxA + (x.type === 'single' ? 0 : x.maxB), 0);
+      const mx = x => x.type === 'single' ? [x.maxA] : x.type === 'mcq_cq_prac' ? [x.maxA, x.maxB, x.maxC] : [x.maxA, x.maxB];
+      const known = group.every(x => mx(x).every(v => v != null));
+      if (known) head += '-' + group.reduce((t,x) => t + mx(x).reduce((p,q) => p + q, 0), 0);
       done[d.base] = {};
     }
 
@@ -1872,7 +1883,7 @@ async function rmxSave(exam, cls){
       let label = lab;
       if (d.type !== 'single' && !done[d.base][lab]) {
         const same = group.filter(x => x.type !== 'single' && (i === 0 || x.type === d.type));
-        const vals = same.map(x => i === 0 ? x.maxA : x.maxB);
+        const vals = same.map(x => i === 0 ? x.maxA : i === 1 ? x.maxB : x.maxC);
         if (vals.every(v => v != null)) label += ' ' + vals.reduce((a,b) => a + b, 0);
         done[d.base][lab] = true;
       }
@@ -1884,8 +1895,9 @@ async function rmxSave(exam, cls){
       const m = (d.marks || {})[s.id] || {};
       const a = m.a == null ? null : m.a;
       const b = m.b == null ? null : m.b;
-      if (labs.length === 1) data[r].push(a); else data[r].push(a, b);
-      data[r].push(a == null && b == null ? null : (a || 0) + (b || 0));
+      const c = m.c == null ? null : m.c;
+      if (labs.length === 1) data[r].push(a); else if (labs.length === 3) data[r].push(a, b, c); else data[r].push(a, b);
+      data[r].push(a == null && b == null && c == null ? null : (a || 0) + (b || 0) + (c || 0));
     });
   });
 
@@ -1940,7 +1952,7 @@ function rmWatchCnt(){
     rmCnt = {};
     q.docs.forEach(d => {
       const x = d.data();
-      rmCnt[x.subject] = Object.values(x.marks || {}).filter(m => m.a != null || m.b != null).length;
+      rmCnt[x.subject] = Object.values(x.marks || {}).filter(m => m.a != null || m.b != null || m.c != null).length;
     });
     rmShowCnt();
   }, e => { console.error(e); rmCntKey = ''; });
@@ -1962,9 +1974,9 @@ $('rmE').addEventListener('change', rmWatchCnt);
   $('rmxTpl').onclick = async () => {
     try {
       await loadXLSX();
-      const [la, lb] = rmLab(), one = rmType() === 'single';
-      const rows = [one ? ['রোল','নাম',la] : ['রোল','নাম',la,lb],
-        ...rmList.map(s => { const v = rmVals[s.id] || {a:'', b:''}; return one ? [s.roll, s.name, v.a] : [s.roll, s.name, v.a, v.b]; })];
+      const lab = rmLab(), n = lab.filter(Boolean).length, ks = ['a','b','c'].slice(0, n);
+      const rows = [['রোল','নাম', ...lab.slice(0, n)],
+        ...rmList.map(s => { const v = rmVals[s.id] || {}; return [s.roll, s.name, ...ks.map(k => v[k] ?? '')]; })];
       const wb = XLSX.utils.book_new();
       XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(rows), 'Marks');
       XLSX.writeFile(wb, ($('rmC').value + ' ' + $('rmS').value + '.xlsx').replace(/[\\/:*?"<>|]/g, '-'));
@@ -1983,37 +1995,38 @@ async function rmLoadExcel(file){
 
     const txt = v => String(v == null ? '' : v).normalize('NFC').trim();
     const find = (row, re) => row.findIndex(c => new RegExp(re.normalize('NFC'), 'i').test(txt(c)));
-    const type = rmType(), one = type === 'single', [la, lb] = rmLab();
+    const type = rmType(), one = type === 'single', [la, lb, lc] = rmLab();
 
     const h = grid.findIndex(r => find(r, '^(রোল|roll)') >= 0);
     if (h < 0) return showMsg('Excel-এ "রোল" লেখা হেডার পাওয়া যায়নি');
     const head = grid[h], cr = find(head, '^(রোল|roll)');
-    let ca, cb = -1;
+    let ca, cb = -1, cc = -1;
     if (one) {
       ca = find(head, 'নম্বর|প্রাপ্ত|mark');
       if (ca < 0) ca = find(head, 'মোট|total');
     } else {
       ca = find(head, 'mcq|বহু|অভি|objective');
       cb = find(head, type === 'mcq_prac' ? 'ব্যব|prac' : '^cq|সৃজ|রচনা|লিখিত|written');
+      if (type === 'mcq_cq_prac') cc = find(head, 'ব্যব|prac');
     }
-    if (ca < 0 || (!one && cb < 0)) return showMsg('Excel-এ ' + (one ? '"নম্বর"' : '"' + la + '" ও "' + lb + '"') + ' কলাম পাওয়া যায়নি');
+    if (ca < 0 || (!one && cb < 0) || (type === 'mcq_cq_prac' && cc < 0)) return showMsg('Excel-এ ' + (one ? '"নম্বর"' : '"' + rmLab().filter(Boolean).join('" ও "') + '"') + ' কলাম পাওয়া যায়নি');
 
     const byRoll = {};
     rmList.forEach(s => { if (+s.roll) byRoll[+s.roll] = s.id; });
-    const [ma, mb] = rmMax();
+    const [ma, mb, mc] = rmMax();
     const next = {}, seen = new Set(), missing = [], wrong = [];
     const isAbsent = t => /^(-|—|a|ab|abs|absent|অনুপস্থিত)$/i.test(t);
 
     for (const row of grid.slice(h + 1)) {
-      const r = rmNum(row[cr]);
-      if (r.v == null) continue;
-      const id = byRoll[r.v];
-      if (!id) { missing.push(bn(r.v)); continue; }
+            const r = rmNum(row[cr]);
+      if (r.e && txt(row[ca]) === '' && (cb < 0 || txt(row[cb]) === '') && (cc < 0 || txt(row[cc]) === '')) continue;   // পুরো ফাঁকা সারি
+      const id = r.v == null ? null : byRoll[r.v];
+      if (!id) { missing.push(r.e ? '(রোল ফাঁকা)' : bn(txt(row[cr]))); continue; }
       if (seen.has(r.v)) return showMsg('Excel-এ রোল ' + bn(r.v) + ' একাধিকবার আছে');
       seen.add(r.v);
-      const val = {...(rmVals[id] || {a: '', b: ''})};
+      const val = {...(rmVals[id] || {a: '', b: '', c: ''})};
       let changed = false;
-      [['a', ca, ma], ['b', cb, mb]].forEach(([k, c, max]) => {
+      [['a', ca, ma], ['b', cb, mb], ['c', cc, mc]].forEach(([k, c, max]) => {
         if (c < 0) return;
         const t = txt(row[c]);
         if (t === '') return;                       // ফাঁকা ঘর আগের নম্বর বদলায় না
@@ -2025,7 +2038,7 @@ async function rmLoadExcel(file){
       });
       if (changed) next[id] = val;
     }
-
+    if (missing.length) return showMsg('❌ রোল মেলেনি: ' + missing.join(', ') + '। কোনো নম্বর বসানো বা সেভ হয়নি। Excel ঠিক করে আবার আপলোড করুন।');
     const count = Object.keys(next).length;
     if (!count) return showMsg('এই শ্রেণির রোলের সাথে মেলে এমন কোনো নম্বর পাওয়া যায়নি');
     if (!confirm($('rmC').value + ' • ' + $('rmS').value + ' • ' + $('rmE').value
@@ -2042,9 +2055,9 @@ async function rmLoadExcel(file){
 // ===== ওয়েবভিউর জন্য: রোল-নাম কপি করে Excel-এ পেস্ট =====
 $('rmxTpl').insertAdjacentHTML('afterend', '<button type="button" class="act sec" id="rmxCopy">📋 নমুনা কপি করুন</button>');
 $('rmxCopy').onclick = () => {
-  const [la, lb] = rmLab(), one = rmType() === 'single';
-  const rows = [one ? ['রোল','নাম',la] : ['রোল','নাম',la,lb],
-    ...rmList.map(s => { const v = rmVals[s.id] || {a:'', b:''}; return one ? [s.roll, s.name, v.a] : [s.roll, s.name, v.a, v.b]; })];
+  const lab = rmLab(), n = lab.filter(Boolean).length, ks = ['a','b','c'].slice(0, n);
+  const rows = [['রোল','নাম', ...lab.slice(0, n)],
+    ...rmList.map(s => { const v = rmVals[s.id] || {}; return [s.roll, s.name, ...ks.map(k => v[k] ?? '')]; })];
   const t = document.createElement('textarea');
   t.value = rows.map(r => r.join('\t')).join('\n');
   document.body.appendChild(t);
