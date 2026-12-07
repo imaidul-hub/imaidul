@@ -48,6 +48,8 @@ select,input.f{font:inherit;padding:12px;border-radius:12px;border:1px solid var
 .tb button.on{background:var(--pr);color:#fff}
 body.t2 #svb{display:none!important}
 #tmList .mk{width:64px}
+#tmList.m3 .mk{width:50px}
+.two.three{grid-template-columns:1fr 1fr 1fr}
 .tt{width:38px;flex:none;text-align:center;font-weight:700;font-size:13px}
 #tmBar{position:sticky;bottom:0;background:var(--bg);padding:8px 2px}
 #tmSt{font-weight:600;font-size:14px;text-align:center;min-height:22px}
@@ -111,11 +113,13 @@ body.sl-leave{opacity:0;transition:opacity .18s ease}
           <option value="auto">স্বয়ংক্রিয়</option>
           <option value="mcq_cq">MCQ + CQ</option>
           <option value="mcq_prac">MCQ + ব্যবহারিক</option>
+          <option value="mcq_cq_prac">MCQ + CQ + ব্যবহারিক</option>
           <option value="single">শুধু একটি ঘর</option>
         </select>
-        <div class="two">
+        <div class="two" id="tmTwo">
           <div><label class="l" id="tmLA">MCQ পূর্ণমান</label><input class="f" id="tmMA" inputmode="decimal" oninput="tmMaxInput()"></div>
           <div id="tmWB"><label class="l" id="tmLB">CQ পূর্ণমান</label><input class="f" id="tmMB" inputmode="decimal" oninput="tmMaxInput()"></div>
+          <div id="tmWC" class="hide"><label class="l" id="tmLC">ব্যবহারিক পূর্ণমান</label><input class="f" id="tmMC" inputmode="decimal" oninput="tmMaxInput()"></div>
         </div>
       </div>
       <div class="cnt" id="tmInfo"></div>
@@ -309,9 +313,9 @@ const baseSub = v => nfc(v).replace(new RegExp('\\s*(১ম|২য়|৩য়|
 const tmNum = v => { const t = en(v == null ? '' : v).trim(); if (t === '') return {e: true}; return /^\d+(\.\d+)?$/.test(t) ? {v: parseFloat(t)} : {bad: true}; };
 const tmType = () => { const t = $('tmT').value, n = nfc($('tmS').value);
   if (t !== 'auto') return t;
-  if (/\bict\b/i.test(n) || /আইসিটি|তথ্য\s*ও\s*যোগাযোগ/.test(n)) return 'mcq_prac';
+  if (/\bict\b/i.test(n) || /আইসিটি|তথ্য\s*ও\s*যোগাযোগ/.test(n)) return /আলিম/.test(nfc($('tmC').value)) ? 'mcq_cq_prac' : 'mcq_prac';
   return /\b(english|arabic)\b/i.test(n) || /ইংরেজি|ইংলিশ|আরবি/.test(n) ? 'single' : 'mcq_cq'; };
-const tmLab = () => ({mcq_prac: ['MCQ', 'ব্যবহারিক'], single: ['নম্বর', ''], mcq_cq: ['MCQ', 'CQ']})[tmType()];
+const tmLab = () => ({mcq_cq_prac: ['MCQ', 'CQ', 'ব্যবহারিক'], mcq_prac: ['MCQ', 'ব্যবহারিক'], single: ['নম্বর', ''], mcq_cq: ['MCQ', 'CQ']})[tmType()];
 const tmStatus = (t, color) => { $('tmSt').textContent = t; $('tmSt').style.color = color || ''; };
 
 function showTab(n){
@@ -369,34 +373,36 @@ async function tmLoad(){
   tmStu = students.filter(x => sCls(x) === c).sort(cmpStu);
   if (!tmStu.length) return empty('এই শ্রেণিতে কোনো শিক্ষার্থী নেই');
   const mk = (saved && saved.marks) || {};
-  tmStu.forEach(x => { const m = mk[x.id] || {}; tmVals[x.id] = {a: m.a == null ? '' : String(m.a), b: m.b == null ? '' : String(m.b)}; });
+  tmStu.forEach(x => { const m = mk[x.id] || {}; tmVals[x.id] = {a: m.a == null ? '' : String(m.a), b: m.b == null ? '' : String(m.b), c: m.c == null ? '' : String(m.c)}; });
   $('tmT').value = (saved && saved.type) || 'auto';
   $('tmMA').value = saved && saved.maxA != null ? saved.maxA : '';
   $('tmMB').value = saved && saved.maxB != null ? saved.maxB : '';
+  $('tmMC').value = saved && saved.maxC != null ? saved.maxC : '';
   if (saved) tmStatus('✔ আগে সেভ করা নম্বর দেখানো হচ্ছে');
   tmRender();
   $('tmBtn').classList.remove('hide');
 }
 
 function tmRender(){
-  const [la, lb] = tmLab(), one = tmType() === 'single';
-  $('tmLA').textContent = la + ' পূর্ণমান'; $('tmLB').textContent = lb + ' পূর্ণমান';
-  $('tmWB').classList.toggle('hide', one);
+  const [la, lb, lc] = tmLab(), one = tmType() === 'single', three = tmType() === 'mcq_cq_prac';
+  $('tmLA').textContent = la + ' পূর্ণমান'; $('tmLB').textContent = lb + ' পূর্ণমান'; $('tmLC').textContent = (lc || '') + ' পূর্ণমান';
+  $('tmWB').classList.toggle('hide', one); $('tmWC').classList.toggle('hide', !three);
+  $('tmTwo').classList.toggle('three', three); $('tmList').classList.toggle('m3', three);
   if (!tmStu.length) return;
   const box = (id, k, ph) => `<input class="mk" inputmode="decimal" autocomplete="off" data-k="${k}" placeholder="${ph}" value="${esc(tmVals[id][k])}">`;
   $('tmList').innerHTML = tmStu.map(s => { const rl = sRoll(s);
     return `<div class="r" data-id="${s.id}"><div class="nm"><b>${esc(s.name)}</b><span class="mu">${rl ? 'রোল: ' + bn(esc(rl)) : '&nbsp;'}</span></div>`
-      + box(s.id, 'a', la) + (one ? '' : box(s.id, 'b', lb)) + '<span class="tt"></span></div>'; }).join('');
+      + box(s.id, 'a', la) + (one ? '' : box(s.id, 'b', lb)) + (three ? box(s.id, 'c', lc) : '') + '<span class="tt"></span></div>'; }).join('');
   tmCheck();
 }
 
 function tmCheck(){
-  const ma = tmNum($('tmMA').value), mb = tmNum($('tmMB').value);
+  const ma = tmNum($('tmMA').value), mb = tmNum($('tmMB').value), mc = tmNum($('tmMC').value);
   let given = 0;
   $('tmList').querySelectorAll('.r').forEach(row => {
     let sum = 0, any = false;
     row.querySelectorAll('.mk').forEach(el => {
-      const n = tmNum(el.value), max = el.dataset.k === 'a' ? ma : mb;
+      const n = tmNum(el.value), max = el.dataset.k === 'a' ? ma : el.dataset.k === 'b' ? mb : mc;
       el.classList.toggle('bad', !!(n.bad || (n.v != null && max.v != null && n.v > max.v)));
       if (!n.e) any = true;
       sum += n.v || 0;
@@ -421,19 +427,19 @@ function tmTypeChange(){ if (!tmStu.length) return tmRender(); tmDirtyMeta = tru
 function tmSchedule(){
   clearTimeout(tmTimer);
   const exam = $('tmE').value, c = $('tmC').value, s = $('tmS').value, type = tmType();
-  const ma = tmNum($('tmMA').value), mb = tmNum($('tmMB').value), one = type === 'single';
+  const ma = tmNum($('tmMA').value), mb = tmNum($('tmMB').value), mc = tmNum($('tmMC').value), one = type === 'single', three = type === 'mcq_cq_prac';
   const stu = tmStu, vals = tmVals, dirty = tmDirty;
   tmJob = async () => {
     if (!isAdmin && !tmSubjects(c).includes(s)) return tmStatus('এই বিষয়ে নম্বর দেওয়ার পারমিশন আপনার নেই', 'var(--er)');
     const marks = {};
-    let wrong = ma.bad || (!one && mb.bad);
+    let wrong = ma.bad || (!one && mb.bad) || (three && mc.bad);
     stu.filter(x => dirty.has(x.id)).forEach(x => {
-      const a = tmNum(vals[x.id].a), b = one ? {e: true} : tmNum(vals[x.id].b);
-      if (a.bad || b.bad || (a.v != null && ma.v != null && a.v > ma.v) || (b.v != null && mb.v != null && b.v > mb.v)) { wrong = true; return; }
-      marks[x.id] = {roll: +en(sRoll(x)) || 0, name: x.name || '', a: a.v == null ? null : a.v, b: b.v == null ? null : b.v, absent: !!(a.e && b.e)};
+      const a = tmNum(vals[x.id].a), b = one ? {e: true} : tmNum(vals[x.id].b), c = three ? tmNum(vals[x.id].c) : {e: true};
+      if (a.bad || b.bad || c.bad || (a.v != null && ma.v != null && a.v > ma.v) || (b.v != null && mb.v != null && b.v > mb.v) || (c.v != null && mc.v != null && c.v > mc.v)) { wrong = true; return; }
+      marks[x.id] = {roll: +en(sRoll(x)) || 0, name: x.name || '', a: a.v == null ? null : a.v, b: b.v == null ? null : b.v, c: c.v == null ? null : c.v, absent: !!(a.e && b.e && c.e)};
     });
     if (wrong) return tmStatus('❌ সেভ হয়নি: লাল বা ভুল ঘরগুলো ঠিক করুন', 'var(--er)');
-    const d = {exam, class: c, subject: s, type, maxA: ma.v == null ? null : ma.v, maxB: one || mb.v == null ? null : mb.v,
+    const d = {exam, class: c, subject: s, type, maxA: ma.v == null ? null : ma.v, maxB: one || mb.v == null ? null : mb.v, maxC: !three || mc.v == null ? null : mc.v,
       by: auth.currentUser.email || '', updatedAt: firebase.firestore.FieldValue.serverTimestamp()};
     if (Object.keys(marks).length) d.marks = marks;
     if (tmNew) d.published = false;
