@@ -56,6 +56,9 @@ a{color:inherit;text-decoration:none}
 .t td.l{text-align:left}
 .err{color:#b42318;background:rgba(220,38,38,.08);border:1px solid rgba(220,38,38,.3);border-radius:12px;padding:12px;font-size:14px}
 .ptitle{display:none}
+.t.sm td:first-child{text-align:left;white-space:normal}
+.t.sm tr.zero td{color:var(--mu)}
+.t.sm tfoot td{font-weight:700;background:var(--hl)}
 .sel input,.db select{width:100%;font:inherit;padding:7px 8px;border-radius:8px;border:1px solid var(--bd);background:var(--card);color:var(--tx)}
 .db select{flex:1;min-width:0;width:auto;padding:6px 8px}
 .sp-pr{width:100%;border:0;border-radius:8px;padding:8px;font:inherit;font-weight:700;cursor:pointer;background:var(--pr);color:#fff}
@@ -72,7 +75,7 @@ a{color:inherit;text-decoration:none}
 .sp-d{flex:1;min-width:0}
 .sp-d .nm{font-weight:700;font-size:14px;line-height:1.3;margin-bottom:1px}
 @media print{
-  .bar,.db,.btns,.mine,.tabs,.sel,.sctl,#spm,#sl,#sl-bar{display:none!important}
+  .nop,.bar,.db,.btns,.mine,.tabs,.sel,.sctl,#spm,#sl,#sl-bar{display:none!important}
   @page{size:A4 portrait;margin:8mm}
   body{background:#fff;color:#000;animation:none}
   .wrap{max-width:none;padding:0}
@@ -152,6 +155,14 @@ body.sl-leave{opacity:0;transition:opacity .18s ease}
         <thead><tr><th>রুম নং</th><th>শিক্ষক</th><th>সময়</th></tr></thead>
         <tbody id="tb"></tbody>
       </table>
+      <div class="nop" id="dsum">
+        <div class="dlab" style="margin-top:14px">📊 ডিউটি সামারি</div>
+        <table class="t sm">
+          <thead><tr><th>শিক্ষক</th><th>সকাল</th><th>দুপুর</th><th>বিকাল</th><th>মোট</th></tr></thead>
+          <tbody id="sb"></tbody>
+          <tfoot id="sf"></tfoot>
+        </table>
+      </div>
     </div>
   </div>
 
@@ -311,6 +322,7 @@ function renderD() {
     return `<tr class="${mine ? 'me' : ''}"><td>${esc(bn(r.room))}</td><td>${names.map(x => me && x.id === me.id ? '<b>' + esc(x.n) + '</b>' : esc(x.n)).join('<br>')}</td><td>${esc(data[i].time).replace(/\n/g, '<br>')}</td></tr>`;
   }).join('') : '<tr><td colspan="3" class="none">এই তারিখে কোনো ডিউটি নেই</td></tr>';
 
+  renderSum(me);
   const my = $('mine');
   if (me) {
     const mm = list.filter(r => r.ids.includes(me.id));
@@ -320,6 +332,16 @@ function renderD() {
   $('ptitle').textContent = 'পরীক্ষার ডিউটি — ' + dLong(sel);
   shareData = list.length ? { title: '🧑‍🏫 পরীক্ষার ডিউটি', sub: '📅 ' + dLong(sel), fname: 'duty-' + sel, heads: ['রুম নং', 'শিক্ষক', 'সময়'], cw: [110, 388, 190], al: ['c', 'l', 'c'],
     rows: data.map(r => [[bn(r.room)], r.names, r.time.split('\n')]) } : null;
+}
+
+// ডিউটি সামারি: কোন শিক্ষক মোট কয়টি ডিউটি করেছেন (শিফট অনুযায়ী)
+function renderSum(me) {
+  const c = {};
+  duties.forEach(x => { if (!x.teacherId) return; const o = c[x.teacherId] = c[x.teacherId] || { 'সকাল': 0, 'দুপুর': 0, 'বিকাল': 0, t: 0 }; if (o[x.shift] != null) o[x.shift]++; o.t++; });
+  const rows = Object.keys(c).map(id => ({ id, n: tName(id), o: c[id] })).sort((a, b) => b.o.t - a.o.t || a.n.localeCompare(b.n, 'bn'));
+  $('sb').innerHTML = rows.length ? rows.map(r => `<tr class="${me && r.id === me.id ? 'me' : ''}${r.o.t ? '' : ' zero'}"><td>${me && r.id === me.id ? '<b>' + esc(r.n) + '</b>' : esc(r.n)}</td><td class="c">${bn(r.o['সকাল'])}</td><td class="c">${bn(r.o['দুপুর'])}</td><td class="c">${bn(r.o['বিকাল'])}</td><td class="c"><b>${bn(r.o.t)}</b></td></tr>`).join('') : '<tr><td colspan="5" class="none">কোনো ডিউটি নেই</td></tr>';
+  const tot = k => rows.reduce((a, r) => a + r.o[k], 0);
+  $('sf').innerHTML = rows.length ? `<tr><td>মোট</td><td class="c">${bn(tot('সকাল'))}</td><td class="c">${bn(tot('দুপুর'))}</td><td class="c">${bn(tot('বিকাল'))}</td><td class="c">${bn(tot('t'))}</td></tr>` : '';
 }
 
 // ===== সীট প্লান স্লিপ: প্রতি A4 (portrait) পেজে ২ কলামে ১০টি =====
@@ -401,6 +423,9 @@ function render() {
   $('v1').classList.toggle('on', view === 'r'); $('v2').classList.toggle('on', view === 'd'); $('v3').classList.toggle('on', view === 's');
   $('rv').classList.toggle('hide', view !== 'r'); $('dv').classList.toggle('hide', view !== 'd'); $('sv').classList.toggle('hide', view !== 's');
   $('btns').classList.toggle('hide', view === 's');
+  // ডিউটি ভিউতে প্রিন্ট/শেয়ার বাটন ডিউটি সামারির উপরে বসবে
+  if (view === 'd') { if ($('btns').nextElementSibling !== $('smsg') || $('smsg').nextElementSibling !== $('dsum')) $('dsum').before($('btns'), $('smsg')); }
+  else if ($('btns').parentNode !== $('btns').closest('.wrap')) $('btns').closest('.wrap').append($('btns'), $('smsg'));
   if (view === 'r') renderR(); else if (view === 'd') renderD(); else { $('ptitle').textContent = ''; shareData = null; renderS(); }
   smsg('');
 }
