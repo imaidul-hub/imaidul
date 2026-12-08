@@ -76,10 +76,18 @@ body{background:#fff;color:#000;font-size:12px;line-height:1.35}
 #ptbl tr{page-break-inside:avoid}
 #ptbl tr.sh td{background:#d9d9d9;font-weight:700;text-align:left;font-size:12.5px;padding:5px 6px;-webkit-print-color-adjust:exact;print-color-adjust:exact;break-after:avoid;page-break-after:avoid}}
 .hide{display:none!important}
+.in b{color:var(--pr)}
+#pf{display:none;max-width:720px;margin:0 auto;padding:12px}
+body.pv #pf{display:block}body.pv .wrap{display:none}
+.pfc{background:var(--card);border:1px solid var(--bd);border-radius:16px;padding:16px;margin-bottom:12px;text-align:center}
+.pfc .av{width:84px;height:84px;font-size:34px;margin:0 auto 8px}
+.pfc h2{margin:0;font-size:20px;color:var(--pr)}
+.pfa{display:flex;gap:8px;margin-top:12px}
+.pfa a{flex:1;padding:10px;border-radius:10px;color:#fff;font-weight:700;font-size:14px;text-align:center}
+@media print{body.rcp #pf>:not(#rcm),body.rtp #pf>:not(#rtm){display:none!important}body.rcp #pf,body.rtp #pf{max-width:none;margin:0;padding:0}}
 .guest .ctl .yr,.guest .ctl .pbtn{display:none!important}
 .rcb{flex-basis:100%;font:inherit;font-size:14px;font-weight:700;padding:9px;border-radius:10px;border:1px solid var(--pr);background:transparent;color:var(--pr);cursor:pointer}
-#rcm{display:none;position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:50;overflow:auto;padding:10px}
-#rcm.show{display:block}
+#rcm,#rtm{margin-bottom:12px}
 .rcc{max-width:720px;margin:0 auto;background:var(--card);border:1px solid var(--bd);border-radius:16px;padding:14px}
 .rch{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
 .rch h3{margin:0;font-size:18px;color:var(--pr)}
@@ -110,8 +118,6 @@ body.rcp .rcs div{border:1px solid #000;background:none;color:#000}
 }
 
 /* ===== শিক্ষকের রুটিন ===== */
-#rtm{display:none;position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:50;overflow:auto;padding:10px}
-#rtm.show{display:block}
 .rtw{overflow-x:auto}
 .rt.g{min-width:100%}
 .rt.g th small{display:block;font-weight:400;color:var(--mu);font-size:11px;white-space:nowrap}
@@ -139,7 +145,7 @@ body.rtp .rcs div{border:1px solid #000;background:none;color:#000}
 </style>
 </head>
 <body>
-<div class="bar"><b>👨‍🏫 শিক্ষকবৃন্দ</b><a href="index.html">হোম</a></div>
+<div class="bar"><b id="bt">👨‍🏫 শিক্ষকবৃন্দ</b><a id="bl" href="index.html">হোম</a></div>
 
 <div class="wrap">
   <div id="main">
@@ -154,8 +160,11 @@ body.rtp .rcs div{border:1px solid #000;background:none;color:#000}
   </div>
 </div>
 
-<div id="rcm" onclick="if(event.target===this)closeRC()"><div class="rcc" id="rcc"></div></div>
-<div id="rtm" onclick="if(event.target===this)closeRT()"><div class="rcc" id="rtc"></div></div>
+<div id="pf">
+  <div id="pfh"></div>
+  <div id="rtm"><div class="rcc" id="rtc"></div></div>
+  <div id="rcm"><div class="rcc" id="rcc"></div></div>
+</div>
 
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
@@ -180,9 +189,10 @@ const MONTHS = ['জানুয়ারি','ফেব্রুয়ারি
 
 // মোট ক্লাস মিস (অনুপস্থিত থাকায়) ও মোট প্রক্সি (অন্যের ক্লাস নেওয়ায়)
 function absTag(id){
-  if (!auth.currentUser) return `<div class="tgs"><span class="ab p" onclick="openRT('${id}')">📅 রুটিন</span></div>`;
+  const h = '#t=' + encodeURIComponent(id);
+  if (!auth.currentUser) return `<div class="tgs"><a class="ab p" href="${h}&s=rt">📅 রুটিন</a></div>`;
   const a = missed[id], cls = a ? a.total : 0, px = a ? a.ptotal : 0;
-  return `<div class="tgs"><span class="ab ${cls ? '' : 'z'}" onclick="openRC('${id}','m')">মিস: ${bn(cls)}টি</span><span class="ab p" onclick="openRC('${id}','p')">প্রক্সি: ${bn(px)}টি</span><span class="ab p" onclick="openRC('${id}','all')">📋 রিপোর্ট</span><span class="ab p" onclick="openRT('${id}')">📅 রুটিন</span></div>`;
+  return `<div class="tgs"><a class="ab ${cls ? '' : 'z'}" href="${h}&s=rc">মিস: ${bn(cls)}টি</a><a class="ab p" href="${h}&s=rc">প্রক্সি: ${bn(px)}টি</a><a class="ab p" href="${h}&s=rc">📋 রিপোর্ট</a><a class="ab p" href="${h}&s=rt">📅 রুটিন</a></div>`;
 }
 function shiftY(n){ Y += n; loadMissed(); }
 // ইনডেক্স নম্বরের সম্ভাব্য ফিল্ড
@@ -270,11 +280,11 @@ function render(){
     const ph = normPhone(t.phone), ok = /^01\d{9}$/.test(ph), ix = idxOf(t), ds = desigOf(t);
     return `<div class="t">
       ${typeof t.photo === 'string' && t.photo.startsWith('data:image/') ? `<img class="av" src="${t.photo}" alt="" style="object-fit:cover;background:none">` : `<div class="av">${esc((t.name||'?').trim().charAt(0))}</div>`}
-      <div class="in">
+      <a class="in" href="#t=${encodeURIComponent(t.id)}">
         <b>${esc(t.name)}</b>
         <div class="mu r1">${esc(ds || '—')} • ইনডেক্স: ${ix !== '' ? bn(esc(ix)) : '–'}</div>
         <div class="mu r2">${ok ? bn(ph) : 'নম্বর নেই'}</div>
-      </div>
+      </a>
       <div class="acts">
         <a class="call ${ok?'':'off'}" href="${ok ? 'tel:+88' + ph : '#'}" title="কল">📞</a>
         <a class="wa ${ok?'':'off'}" href="${ok ? 'https://wa.me/88' + ph : '#'}" target="_blank" rel="noopener" title="WhatsApp">💬</a>
@@ -286,6 +296,7 @@ function render(){
   $('list').innerHTML = list.length ? groupByCat(list).map((arr, i) => arr.length
     ? `<div class="sec">${CATS[i]} <span>${bn(arr.length)} জন</span></div>` + arr.map(card).join('') : '').join('')
     : '<div class="empty">কোনো শিক্ষক পাওয়া যায়নি</div>';
+  if (pfId) drawProfile();
 }
 
 // প্রক্সি যিনি করেছেন তার আইডির সম্ভাব্য ফিল্ড (আপনার ডাটায় যেটা আছে সেটা ধরবে)
@@ -315,12 +326,7 @@ const perOf = p => pick(p, ['period','periodNo','periodNumber','slot']);
 
 var rcId = null, rcMode = 'all';   // m = শুধু ক্লাস মিস, p = শুধু প্রক্সি, all = দুটোই
 const tName = id => { const x = teachers.find(z => z.id === id); return x ? x.name : (id ? String(id) : '–'); };
-function openRC(id, mode){
-  if (!auth.currentUser) return;
-  rcId = id; rcMode = mode || 'all';
-  drawRC(); $('rcm').classList.add('show'); document.body.style.overflow = 'hidden';
-}
-function closeRC(){ rcId = null; $('rcm').classList.remove('show'); document.body.classList.remove('rcp'); document.body.style.overflow = ''; }
+function closeRC(){ rcId = null; document.body.classList.remove('rcp'); }
 const rcLabel = () => rcMode === 'm' ? 'ক্লাস মিসের তালিকা' : rcMode === 'p' ? 'প্রক্সির তালিকা' : 'রিপোর্ট কার্ড';
 function printRC(){ document.body.classList.add('rcp'); doPrint(); }
 window.addEventListener('afterprint', () => document.body.classList.remove('rcp', 'rtp'));
@@ -409,8 +415,7 @@ function getImage(kind, info){
 function schedulePre(kind){
   clearTimeout(preTimer[kind]);
   preTimer[kind] = setTimeout(() => {
-    const m = $(kind === 'rt' ? 'rtm' : 'rcm');
-    if (!m || !m.classList.contains('show')) return;
+    if (!pfId || (kind === 'rc' && !rcId)) return;
     if (kind === 'rt' && rtLoading) return;
     const info = imgInfo(kind); if (info) getImage(kind, info).catch(() => {});
   }, 350);
@@ -430,7 +435,7 @@ function drawRC(){
       rows.map(e => `<tr><td>${dt(e)}</td><td>${e.pr ? bn(esc(e.pr)) : '–'}</td><td>${e.c ? bn(esc(e.c)) : '–'}</td><td>${e.s ? esc(e.s) : '–'}</td><td>${oName(e.o)}</td></tr>`).join('') + '</tbody></table>'
     : '<div class="empty">এই বছরে কোনো তথ্য নেই</div>';
   const ix = idxOf(t), ds = desigOf(t), showM = rcMode !== 'p', showP = rcMode !== 'm';
-  $('rcc').innerHTML = `<div class="rch"><div><h3>${rcMode === 'm' ? '❌' : rcMode === 'p' ? '✅' : '📋'} ${esc(t.name)}</h3><div class="mu">${esc(ds || '—')} • ইনডেক্স: ${ix !== '' ? bn(esc(ix)) : '–'}</div></div><button class="rcx rcno" onclick="closeRC()">✕</button></div>
+  $('rcc').innerHTML = `<div class="rch"><div><h3>📋 ${esc(t.name)} — রিপোর্ট কার্ড</h3><div class="mu">${esc(ds || '—')} • ইনডেক্স: ${ix !== '' ? bn(esc(ix)) : '–'}</div></div></div>
     <div class="yr rcno"><button onclick="shiftY(-1)">◀</button><b>${bn(Y)} সাল (জানুয়ারি – ডিসেম্বর)</b><button onclick="shiftY(1)">▶</button></div>
     <div style="text-align:center;font-weight:700;margin:8px 0;display:none" class="rcp-only">${bn(Y)} সাল</div>
     <div class="rcs"${rcMode === 'all' ? '' : ' style="grid-template-columns:1fr"'}>${showM ? `<div class="a"><b>${bn(ml.length)}</b>ক্লাস মিস</div>` : ''}${showP ? `<div class="b"><b>${bn(pl.length)}</b>প্রক্সি নিয়েছেন</div>` : ''}</div>
@@ -447,13 +452,14 @@ const RT_ORDER = [6,0,1,2,3,4,5];   // শনি থেকে শুরু
 const rtFmt = t => { if (!t) return ''; const p = String(t).split(':').map(Number); if (isNaN(p[0])) return ''; let h = p[0], m = p[1] || 0; const ap = h >= 12 ? 'PM' : 'AM'; h = h % 12 || 12; return bn(h + ':' + String(m).padStart(2, '0')) + ' ' + ap; };
 function openRT(id){
   rtId = id; rtRows = []; rtLoading = true;
-  drawRT(); $('rtm').classList.add('show'); document.body.style.overflow = 'hidden';
+  drawRT();
   db.collection('routines').where('teacherId', '==', id).get().then(q => {
     if (rtId !== id) return;
     rtRows = q.docs.map(d => ({id: d.id, ...d.data()})); rtLoading = false; drawRT();
+    if (pfSec === 'rc' && $('rcm').offsetParent) $('rcm').scrollIntoView();
   }).catch(e => { if (rtId !== id) return; rtLoading = false; $('rtc').querySelector('.rtbody').innerHTML = '<div class="empty">লোড করা যায়নি<br><span class="mu">' + esc(e.code || '') + ' ' + esc(e.message) + '</span></div>'; });
 }
-function closeRT(){ rtId = null; $('rtm').classList.remove('show'); document.body.classList.remove('rtp'); document.body.style.overflow = ''; }
+function closeRT(){ rtId = null; document.body.classList.remove('rtp'); }
 function printRT(){ document.body.classList.add('rtp'); doPrint(); }
 function rtTable(){
   const rows = rtRows.filter(r => r.period != null);
@@ -474,11 +480,46 @@ function drawRT(){
   const t = teachers.find(x => x.id === rtId); if (!t) return;
   const ix = idxOf(t), ds = desigOf(t), n = rtRows.length;
   const days = new Set(rtRows.map(r => r.day)).size;
-  $('rtc').innerHTML = `<div class="rch"><div><h3>📅 ${esc(t.name)} — সাপ্তাহিক রুটিন</h3><div class="mu">${esc(ds || '—')} • ইনডেক্স: ${ix !== '' ? bn(esc(ix)) : '–'}</div></div><button class="rcx rcno" onclick="closeRT()">✕</button></div>
+  $('rtc').innerHTML = `<div class="rch"><div><h3>📅 ${esc(t.name)} — সাপ্তাহিক রুটিন</h3><div class="mu">${esc(ds || '—')} • ইনডেক্স: ${ix !== '' ? bn(esc(ix)) : '–'}</div></div></div>
     <div class="rcs"><div class="b"><b>${rtLoading ? '…' : bn(n)}</b>সাপ্তাহিক ক্লাস</div><div class="b"><b>${rtLoading ? '…' : bn(days)}</b>ক্লাসের দিন</div></div>
     <div class="rtbody">${rtLoading ? '<div class="empty">লোড হচ্ছে...</div>' : rtTable()}</div>
     ${imgBtns('rt')}`;
   schedulePre('rt');
+}
+// ===== টিচার প্রোফাইল পেজ (#t=আইডি) =====
+var pfId = null, listY = 0, pfSec = '';
+function drawProfile(){
+  const t = teachers.find(x => x.id === pfId), li = !!auth.currentUser;
+  if (!t) { $('pfh').innerHTML = '<div class="empty">' + (teachers.length ? 'শিক্ষক পাওয়া যায়নি' : 'লোড হচ্ছে...') + '</div>'; $('rcm').style.display = $('rtm').style.display = 'none'; return; }
+  document.title = t.name + ' — টিচার প্রোফাইল';
+  const ph = normPhone(t.phone), ok = /^01\d{9}$/.test(ph), ix = idxOf(t), ds = desigOf(t);
+  const row = (k, v) => v ? `<div class="mu">${k}: ${v}</div>` : '';
+  $('pfh').innerHTML = `<div class="pfc">
+    ${typeof t.photo === 'string' && t.photo.startsWith('data:image/') ? `<img class="av" src="${t.photo}" alt="" style="object-fit:cover;background:none">` : `<div class="av">${esc((t.name||'?').trim().charAt(0))}</div>`}
+    <h2>${esc(t.name)}</h2><div class="mu">${esc(ds || '—')}</div>
+    ${row('ইনডেক্স', ix !== '' ? bn(esc(ix)) : '')}${row('বিষয়', t.subject && t.subject !== ds ? esc(t.subject) : '')}${row('মোবাইল', ok ? bn(ph) : 'নম্বর নেই')}${row('ইমেইল', li ? esc(t.email) : '')}
+    <div class="pfa"><a class="call ${ok?'':'off'}" href="${ok ? 'tel:+88' + ph : '#'}">📞 কল</a><a class="wa ${ok?'':'off'}" href="${ok ? 'https://wa.me/88' + ph : '#'}" target="_blank" rel="noopener">💬 WhatsApp</a></div>
+  </div>`;
+  $('rcm').style.display = li ? '' : 'none'; $('rtm').style.display = '';
+  rcId = li ? pfId : null; rcMode = 'all';
+  if (li) drawRC(); else $('rcc').innerHTML = '';
+  if (rtId !== pfId) openRT(pfId); else drawRT();
+}
+function route(){
+  const m = /^#t=([^&]+)(?:&s=(rc|rt))?$/.exec(location.hash), bt = $('bt'), bl = $('bl');
+  if (!m) {
+    const was = pfId; pfId = null; closeRC(); closeRT();
+    document.body.classList.remove('pv'); document.title = 'শিক্ষকবৃন্দ';
+    bt.textContent = '👨‍🏫 শিক্ষকবৃন্দ'; bl.textContent = 'হোম'; bl.href = 'index.html';
+    if (was) window.scrollTo(0, listY);
+    return;
+  }
+  if (!pfId) listY = window.scrollY;
+  pfId = decodeURIComponent(m[1]); pfSec = m[2] || '';
+  document.body.classList.add('pv');
+  bt.textContent = '👤 টিচার প্রোফাইল'; bl.textContent = '← তালিকা'; bl.href = '#';
+  drawProfile();
+  setTimeout(() => { const e = m[2] && $(m[2] === 'rt' ? 'rtm' : 'rcm'); (e && e.offsetParent) ? e.scrollIntoView() : window.scrollTo(0, 0); }, 0);
 }
 var unsubT = null;
 // শিক্ষক তালিকা: আগে ক্যাশ (localStorage) থেকে দ্রুত দেখানো, তারপর সার্ভার থেকে আপডেট
@@ -497,6 +538,7 @@ function startT(){
 }
 // পেজ খুলেই ক্যাশ থেকে দেখানো (লগইন যাচাইয়ের অপেক্ষা না করে)
 { const c = readTC(); if (c && c.length) { teachers = c; render(); } }
+route(); window.addEventListener('hashchange', route);
 auth.onAuthStateChanged(u => {
   if (unsubT) { unsubT(); unsubT = null; }
   teachers = []; missed = {};
