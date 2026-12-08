@@ -144,6 +144,78 @@ body.rtp .rt.g td.dn,body.rtp .rt.g tr.today td{background:none}
 body.rtp .rt.g td small,body.rtp .rt.g th small{color:#333}
 body.rtp .rcs div{border:1px solid #000;background:none;color:#000}
 }
+/* ===== স্ট্যান্ডার্ড UI (শুধু স্ক্রিন) ===== */
+@media screen{
+:root{--sh:0 1px 2px rgba(16,40,28,.06),0 2px 8px rgba(16,40,28,.05);--r:14px;--h:36px}
+@media(prefers-color-scheme:dark){:root{--sh:0 1px 2px rgba(0,0,0,.4)}}
+html{-webkit-text-size-adjust:100%}
+body{font-size:15px;-webkit-tap-highlight-color:transparent;padding-bottom:env(safe-area-inset-bottom)}
+button,a,input,select{transition:background-color .15s,border-color .15s,box-shadow .15s,opacity .15s,transform .1s}
+button:active,.pbtn:active,.acts a:active,.bar a:active{transform:scale(.97)}
+:focus-visible{outline:2px solid var(--pr);outline-offset:2px}
+input:focus,select:focus{outline:none;border-color:var(--pr);box-shadow:0 0 0 3px rgba(15,122,74,.18)}
+
+/* উপরের বার */
+.bar{position:sticky;top:0;z-index:20;min-height:52px;padding:8px 16px;padding-top:max(8px,env(safe-area-inset-top));box-shadow:0 2px 10px rgba(0,0,0,.18)}
+.bar b{font-size:16px;font-weight:600;letter-spacing:.1px}
+.bar a{min-height:32px;display:inline-flex;align-items:center;padding:0 14px;border-radius:999px;font-size:13px;font-weight:500;border:1px solid rgba(255,255,255,.28)}
+
+/* পেজ ও কন্ট্রোল */
+.wrap{padding:14px 14px 28px}
+.ctl{border-radius:var(--r);padding:12px;box-shadow:var(--sh)}
+.ctl .yr{margin:0 0 10px}
+input{height:42px;padding:0 14px;border-radius:10px;font-size:15px}
+.cnt{margin:14px 4px 8px;font-size:13px;font-weight:500}
+
+/* বাটন */
+.yr button,.rcn button{min-width:44px;height:var(--h);padding:0 14px;border-radius:10px;font-size:14px;display:inline-flex;align-items:center;justify-content:center;box-shadow:var(--sh)}
+.yr b{font-size:15px;font-weight:600}
+.pbtn{height:var(--h);padding:0 12px;display:inline-flex;align-items:center;justify-content:center;gap:6px;font-size:14px;font-weight:600;border-radius:10px;box-shadow:var(--sh)}
+.pbtn:hover{filter:brightness(1.06)}
+.rcb{min-height:var(--h);padding:0 12px;font-size:13px;border-radius:10px}
+.rcx{width:32px;height:32px}
+.rcn select{height:var(--h);padding:0 10px;border-radius:10px;font-size:14px}
+
+/* সেকশন হেডার */
+.sec{margin:18px 0 8px;padding:7px 12px;font-size:14px;border-radius:10px;border:1px solid #b7e0c6;border-left:4px solid var(--pr)}
+.sec span{font-size:12.5px}
+@media(prefers-color-scheme:dark){.sec{border-left-color:var(--pr)}}
+
+/* শিক্ষকের কার্ড */
+.t{border-radius:var(--r);padding:12px;gap:12px;margin-bottom:10px;box-shadow:var(--sh)}
+.av{width:44px;height:44px;font-size:18px;font-weight:600}
+.in b{font-size:15px;font-weight:600;line-height:1.4}
+.mu{font-size:12.5px}
+.in .mu{line-height:1.5}
+.acts{flex-direction:row;gap:8px}
+.acts a{width:38px;height:38px;font-size:16px;box-shadow:var(--sh)}
+.bot{padding-top:8px;gap:8px}
+.ab{padding:1px 10px;font-size:12px;font-weight:500;line-height:1.5}
+
+/* প্রোফাইল */
+#pf{padding:14px 14px 28px}
+.pfc{border-radius:var(--r);padding:18px 16px;box-shadow:var(--sh)}
+.pfc h2{font-size:17px;font-weight:600}
+.pfa{gap:10px}
+.pfa a{min-height:var(--h);display:flex;align-items:center;justify-content:center;font-size:14px;border-radius:10px}
+.rcc{border-radius:var(--r);padding:14px;box-shadow:var(--sh)}
+.rch h3{font-weight:600}
+
+/* সামারি বক্স ও টেবিল */
+.rcs{gap:10px;margin:10px 0 8px}
+.rcs div{border-radius:10px}
+.rt{border-collapse:separate;border-spacing:0;border:1px solid var(--bd);border-radius:10px;overflow:hidden;font-size:13px}
+.rt th,.rt td{border:0;border-right:1px solid var(--bd);border-bottom:1px solid var(--bd);padding:8px 6px}
+.rt th:last-child,.rt td:last-child{border-right:0}
+.rt tbody tr:last-child td{border-bottom:0}
+.rt th{font-weight:600;color:var(--pr2)}
+@media(prefers-color-scheme:dark){.rt th{color:var(--pr)}}
+.rt tbody tr:nth-child(even) td{background:rgba(15,122,74,.035)}
+.rt.g td.dn{font-weight:600}
+.rt.g tr.today td{background:rgba(201,162,39,.16)}
+.rtw{border-radius:10px;-webkit-overflow-scrolling:touch}
+.empty{padding:28px 12px;font-size:14px}
+}
 @media print{html{-webkit-filter:grayscale(1);filter:grayscale(1)}*,*::before,*::after{color:#000!important;text-shadow:none!important;box-shadow:none!important}.rt small,.mu{color:#333!important}}
 </style>
 </head>
