@@ -118,6 +118,67 @@ h3{margin:0 0 6px}
 .pbtn{font:inherit;padding:10px;border-radius:10px;border:0;background:var(--pr);color:#fff;width:100%;margin-top:8px;cursor:pointer;font-weight:700}
 .rcbt{display:flex;gap:8px;margin-top:6px}
 
+/* ===== কমপ্যাক্ট টেবিল (চিকন রো) ===== */
+@media screen{
+:root{--r:14px;--sh:0 1px 2px rgba(16,40,28,.06),0 2px 8px rgba(16,40,28,.05)}
+.tw{overflow-x:auto;-webkit-overflow-scrolling:touch;border:1px solid var(--bd);border-radius:var(--r);background:var(--card);box-shadow:var(--sh)}
+.tb{width:100%;min-width:600px;border-collapse:separate;border-spacing:0;font-size:13px;line-height:1.3}
+.tb th,.tb td{padding:3px 8px;border-bottom:1px solid var(--bd);text-align:center;white-space:nowrap;background:var(--card)}
+.tb th{position:sticky;top:0;font-weight:600;font-size:12px;color:var(--pr2);background:#e6f4eb;z-index:2}
+@media(prefers-color-scheme:dark){.tb th{color:var(--pr);background:#1d3327}}
+.tb tbody tr:not(.sr):not(.mgr):nth-child(even) td{background:rgba(15,122,74,.045)}
+.tb th.nm,.tb td.nm{text-align:left;position:sticky;left:0;z-index:1;max-width:210px;min-width:150px;box-shadow:1px 0 0 var(--bd)}
+.tb th.nm{z-index:3}
+.tb td.nm>div{display:flex;align-items:center;gap:6px;min-width:0}
+.tb td.nm .nt{overflow:hidden;text-overflow:ellipsis;font-weight:600;color:var(--pr)}
+.tb .roll{margin:0;min-width:24px;padding:0 5px;font-size:12px;flex:none}
+.tb .av{width:24px;height:24px;font-size:12px;flex:none}
+.tb td.fa{text-align:left;color:var(--mu);font-size:12.5px;max-width:150px;overflow:hidden;text-overflow:ellipsis}
+.tb .tg{margin:0;padding:0 8px;line-height:1.5;min-width:30px;text-align:center}
+.tb .ic a{display:inline-flex;width:24px;height:24px;font-size:12px;margin:0 2px;border-radius:50%;align-items:center;justify-content:center;color:#fff!important;vertical-align:middle}
+.tb tr.sr td{background:#dff3e6;color:var(--pr2);font-weight:700;font-size:13px;text-align:left;padding:4px 10px;border-bottom:1px solid #b7e0c6;border-left:4px solid var(--pr);position:sticky;left:0}
+.tb tr.sr td span{font-weight:500;color:var(--mu);font-size:12px;margin-left:6px}
+@media(prefers-color-scheme:dark){.tb tr.sr td{background:#1d3327;color:var(--pr);border-bottom-color:rgba(52,181,122,.35)}}
+.tb tr.mgr td{padding:6px 8px;background:rgba(220,38,38,.03);white-space:normal}
+.tb tr.mgr .mg{border-top:0;padding-top:0}
+.tb tbody tr:last-child td{border-bottom:0}
+}
+/* ===== শিক্ষার্থীর প্রোফাইল (শিক্ষকের প্রোফাইলের মতো) ===== */
+#pf{display:none}
+body.pv #pf{display:block}body.pv #main{display:none}
+.pfc{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:12px;margin-bottom:10px;text-align:center;box-shadow:0 1px 2px rgba(16,40,28,.06),0 2px 8px rgba(16,40,28,.05)}
+.pfh1{display:flex;flex-direction:column;align-items:center;gap:6px;margin-bottom:8px}
+.pfc .av{width:110px;height:110px;font-size:46px;margin:0 auto}
+.pfc h2{font-size:17px;margin:0;padding:0;border:0;white-space:normal;color:var(--pr)}
+.pfh1 .pfa{display:flex;justify-content:center;gap:10px}
+.pfh1 .pfa a{width:34px;height:34px;border-radius:50%;font-size:16px;display:flex;align-items:center;justify-content:center;color:#fff!important}
+.pft{width:100%;border-collapse:collapse;font-size:13px;line-height:1.3}
+.pft th,.pft td{padding:3px 6px;border-top:1px solid var(--bd);text-align:left}
+.pft th{width:72px;color:var(--mu);font-weight:500;white-space:nowrap}
+.pft td{word-break:break-all}
+.pfc2{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:12px;margin-bottom:10px}
+.psec{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin:8px 0;padding:6px 12px;background:#dff3e6;border:1px solid #b7e0c6;border-left:4px solid var(--pr);border-radius:10px;color:var(--pr2);font-weight:700;font-size:14px}
+.psec span{font-size:12.5px;color:var(--mu);font-weight:500}
+@media(prefers-color-scheme:dark){.psec{background:rgba(52,181,122,.16);border-color:rgba(52,181,122,.35);color:var(--pr)}}
+.pmt{width:100%;border-collapse:separate;border-spacing:0;border:1px solid var(--bd);border-radius:10px;overflow:hidden;font-size:13px;line-height:1.3}
+.pmt th,.pmt td{padding:3px 5px;text-align:center;border-right:1px solid var(--bd);border-bottom:1px solid var(--bd)}
+.pmt th:last-child,.pmt td:last-child{border-right:0}
+.pmt tbody tr:last-child td{border-bottom:0}
+.pmt th{background:rgba(15,122,74,.12);color:var(--pr2);font-weight:600}
+@media(prefers-color-scheme:dark){.pmt th{color:var(--pr)}}
+.pmt td.l{text-align:left}
+.pmt tbody tr:nth-child(even) td{background:rgba(15,122,74,.035)}
+.pmt .ca{color:#dc2626;font-weight:700}.pmt .cl{color:#b7791f;font-weight:700}
+@media print{#pf{display:none!important}}
+/* প্রোফাইলে রিপোর্ট কার্ড পেজের ভেতরেই (পপআপ নয়) */
+@media screen{
+body.pv #rcm{position:static;background:none;padding:0 6px;overflow:visible;margin-bottom:14px}
+body.pv #rcm .rch.rcno,body.pv #rcm .yr.rcno{display:none}
+body.pv #pf{max-width:720px;margin:0 auto}
+.psec.pr0{margin-bottom:6px}
+}
+.rcatt{display:contents}
+@media screen{body.pv .rcatt{display:none}}
 @page{size:A4 portrait;margin:12mm 10mm}
 @media print{
 html,body{width:190mm;margin:0;padding:0}
@@ -181,8 +242,8 @@ body.sl-leave{opacity:0;transition:opacity .18s ease}
 <body>
 <div id="sl" role="status" aria-live="polite"><div class="sl-ring"></div><div class="sl-txt">লোড হচ্ছে...</div></div><div id="sl-bar"></div>
 <div class="bar">
-  <b>🎓 ছাত্র/ছাত্রীর তালিকা</b>
-  <div><a href="index.html">হোম</a></div>
+  <b id="bt">🎓 ছাত্র/ছাত্রীর তালিকা</b>
+  <div><a id="bl" href="index.html">হোম</a></div>
 </div>
 
 <div id="toast" class="hide"><span id="tmsg"></span><button onclick="$('toast').classList.add('hide')">×</button></div>
@@ -202,6 +263,7 @@ body.sl-leave{opacity:0;transition:opacity .18s ease}
     <div id="ptbl"></div>
     <div id="list"><div class="mu" style="text-align:center;padding:14px">👆 তালিকা দেখতে উপর থেকে শ্রেণি বেছে নিন</div></div>
   </div>
+  <div id="pf"></div>
 </div>
 
 <!-- রিপোর্ট কার্ড -->
@@ -372,6 +434,7 @@ auth.onAuthStateChanged(u => {
 
 function render(){
   if (attDirty) buildAtt();
+  if (pfId) drawProfile();
   const fc = $('fc').value, q = $('q').value.trim().toLowerCase();
   if (!fc) { $('ptbl').innerHTML = ''; $('cnt').textContent = ''; $('list').innerHTML = '<div class="mu" style="text-align:center;padding:14px">👆 তালিকা দেখতে উপর থেকে শ্রেণি বেছে নিন</div>'; return; }
   let list = students.filter(s => (!fc || s.class === fc) &&
@@ -380,27 +443,31 @@ function render(){
   $('cnt').textContent = '(' + bn(list.length) + ' জন' + (q ? ' / শ্রেণিতে মোট ' + bn(students.filter(s => s.class === fc).length) + ' জন' : '') + ')';
   if (!list.length) { $('ptbl').innerHTML = ''; $('list').innerHTML = '<div class="mu">কোনো ছাত্র/ছাত্রী নেই</div>'; return; }
   printTable(students.filter(s => s.class === fc).sort((a,b) => (+a.roll||0) - (+b.roll||0)), fc);
-  let html = '', cur = null;
+  const lg = !!auth.currentUser, NC = lg ? 8 : 6;
+  const AVX = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="8" r="4.2"/><path d="M3.5 22c0-4.7 3.8-8 8.5-8s8.5 3.3 8.5 8z"/></svg>';
   const counts = {}; list.forEach(s => counts[s.class] = (counts[s.class]||0) + 1);
+  const cell = (s) => {
+    const x = att[s.id], ta = x ? x.ta : 0, tl = x ? x.tl : 0, o = openId[s.id];
+    if (attBlocked) return `<td class="n"><span class="tg z">–</span></td><td class="n"><span class="tg z">–</span></td>`;
+    return `<td class="n"><span class="tg ${ta ? 'a' : 'z'}" onclick="tg('${s.id}','a')">${bn(ta)} ${o === 'a' ? '▴' : '▾'}</span></td><td class="n"><span class="tg ${tl ? 'l' : 'z'}" onclick="tg('${s.id}','l')">${bn(tl)} ${o === 'l' ? '▴' : '▾'}</span></td>`;
+  };
+  let rows = '', cur = null;
   list.forEach(s => {
-    if (s.class !== cur) { cur = s.class; html += `<div class="gh"><span>${esc(cur||'শ্রেণি নেই')}</span><span class="mu">${bn(counts[cur])} জন</span></div>`; }
-    const lg = !!auth.currentUser, tel = lg ? telNum(s.phone) : '', wa = lg ? waNum(s.phone) : '';
+    if (s.class !== cur) { cur = s.class; rows += `<tr class="sr"><td colspan="${NC}">${esc(cur||'শ্রেণি নেই')} <span>${bn(counts[cur])} জন</span></td></tr>`; }
+    const tel = lg ? telNum(s.phone) : '', wa = lg ? waNum(s.phone) : '';
     const ph = typeof s.photo === 'string' && s.photo.startsWith('data:image/');
-    html += `<div class="t">
-      ${ph ? `<img class="av" src="${s.photo}" alt="" style="object-fit:cover;background:none">` : `<div class="av ph0" aria-label="ছবি নেই"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="8" r="4.2"/><path d="M3.5 22c0-4.7 3.8-8 8.5-8s8.5 3.3 8.5 8z"/></svg></div>`}
-      <div class="in">
-        <b>${s.roll ? '<span class="roll">' + bn(esc(s.roll)) + '</span>' : ''}${esc(s.name)}</b>
-        ${auth.currentUser ? '<div class="mu r1">' + (s.phone ? bn(esc(s.phone)) : 'নম্বর নেই') + '</div>' : ''}
-        ${s.father ? '<div class="mu r2">পিতা: ' + esc(s.father) + '</div>' : ''}
-      </div>
-      <div class="acts">
-        <a class="call ${tel?'':'off'}" href="${tel ? 'tel:' + esc(tel) : '#'}" title="কল">📞</a>
-        <a class="wa ${wa?'':'off'}" href="${wa ? 'https://wa.me/' + wa : '#'}" target="_blank" rel="noopener" title="WhatsApp">💬</a>
-      </div>
-      <div class="bot">${tags(s.id)}</div>
-      ${openId[s.id] ? monthsGrid(s.id) : ''}</div>`;
+    rows += `<tr>
+      <td class="nm"><div>${s.roll ? '<span class="roll">' + bn(esc(s.roll)) + '</span>' : ''}${ph ? `<img class="av" src="${s.photo}" alt="" style="object-fit:cover;background:none">` : `<div class="av ph0" aria-label="ছবি নেই">${AVX}</div>`}<a class="nt" href="#s=${s.id}">${esc(s.name)}</a></div></td>
+      <td class="fa">${s.father ? esc(s.father) : '–'}</td>
+      ${lg ? `<td class="ph">${s.phone ? bn(esc(s.phone)) : '–'}</td>` : ''}
+      ${cell(s)}
+      <td class="n"><span class="tg p" onclick="openRC('${s.id}')">📋</span></td>
+      ${lg ? `<td class="ic"><a class="call ${tel?'':'off'}" href="${tel ? 'tel:' + esc(tel) : '#'}" title="কল">📞</a><a class="wa ${wa?'':'off'}" href="${wa ? 'https://wa.me/' + wa : '#'}" target="_blank" rel="noopener" title="WhatsApp">💬</a></td>` : ''}
+    </tr>`;
+    if (openId[s.id]) rows += `<tr class="mgr"><td colspan="${NC}">${monthsGrid(s.id)}</td></tr>`;
   });
-  $('list').innerHTML = html;
+  const head = `<thead><tr><th class="nm">রোল / নাম</th><th>পিতা</th>${lg ? '<th>মোবাইল</th>' : ''}<th>অনুপস্থিত</th><th>ছুটি</th><th>রিপোর্ট</th>${lg ? '<th>কল</th>' : ''}</tr></thead>`;
+  $('list').innerHTML = `<div class="tw"><table class="tb">${head}<tbody>${rows}</tbody></table></div>`;
 }
 function printTable(list, fc){
   const rows = list.map(s => {
@@ -523,10 +590,12 @@ function openRC(id){
     <table><tr><th>নাম</th><td>${esc(s.name)}</td><th>রোল</th><td>${bn(s.roll||'–')}</td></tr>
     <tr><th>শ্রেণি</th><td>${esc(s.class)}</td><th>মোবাইল</th><td>${s.phone ? bn(esc(s.phone)) : '–'}</td></tr>
     <tr><th>পিতা</th><td colspan="3">${esc(s.father||'–')}</td></tr></table></div>
+    <div class="rcatt">
     <div class="rcs"><div class="b">উপস্থিত: <b>${bn(x.tp)}</b></div><div class="l">ছুটি: <b>${bn(x.tl)}</b></div><div class="a">অনুপস্থিত: <b>${bn(x.ta)}</b></div></div>
     <b>হাজিরা</b>
     <table class="att"><thead><tr><th style="width:10%">মাস</th><th>উপ:</th><th>ছুটি</th><th>অনু:</th><th style="width:10%">মাস</th><th>উপ:</th><th>ছুটি</th><th>অনু:</th><th style="width:10%">মাস</th><th>উপ:</th><th>ছুটি</th><th>অনু:</th><th style="width:10%">মাস</th><th>উপ:</th><th>ছুটি</th><th>অনু:</th></tr></thead>
     <tbody>${mm}<tr><th>মোট</th><th>${bn(x.tp)}</th><th>${bn(x.tl)}</th><th>${bn(x.ta)}</th><th colspan="12">উপস্থিতির হার: ${bn(pct)}%</th></tr></tbody></table>
+    </div>
     <b>কো-কারিকুলাম</b>
     <table class="fx"><thead><tr><th>বিষয়</th><th style="width:20%">প্রাপ্ত</th><th style="width:20%">মোট</th><th style="width:20%">শতকরা</th></tr></thead><tbody>${cl.length ? cl.map(e => { const r = coRow(e); return `<tr><td class="l">${esc(r[0])}</td><td>${r[1]}</td><td>${r[2]}</td><td>${r[3]}</td></tr>`; }).join('') : `<tr><td colspan="4">${coErr ? 'কো-কারিকুলামের তথ্য লোড করা যায়নি' : 'এই বছরে কো-কারিকুলামের কোনো নম্বর নেই'}</td></tr>`}</tbody></table>
     <b>মূল্যায়ন রিপোর্ট</b>
@@ -543,7 +612,7 @@ function openRC(id){
   rcFit();
 }
 
-$('rcm').onclick = e => { if (e.target === $('rcm')) closeRC(); };
+$('rcm').onclick = e => { if (e.target === $('rcm') && !pfId) closeRC(); };
 $('fc').onchange = render;
 $('q').oninput = render;
 
@@ -779,6 +848,53 @@ window.addEventListener('unhandledrejection', ev => fail(ev.reason));
   });
   window.addEventListener('pageshow',function(e){if(e.persisted)document.body.classList.remove('sl-leave');});
 })();
+// ===== শিক্ষার্থীর প্রোফাইল পেজ (#s=আইডি) =====
+var pfId = null, listY = 0;
+function drawProfile(){
+  const t = students.find(x => x.id === pfId), li = !!auth.currentUser;
+  if (!t) { $('pf').innerHTML = '<div class="mu" style="text-align:center;padding:20px">' + (students.length ? 'শিক্ষার্থী পাওয়া যায়নি' : 'লোড হচ্ছে...') + '</div>'; $('rcm').classList.add('hide'); return; }
+  document.title = t.name + ' — প্রোফাইল';
+  const tel = li ? telNum(t.phone) : '', wa = li ? waNum(t.phone) : '';
+  const ph = typeof t.photo === 'string' && t.photo.startsWith('data:image/');
+  const row = (k, v) => v ? `<tr><th>${k}</th><td>${v}</td></tr>` : '';
+  const x = att[t.id] || {a:Array(12).fill(0), l:Array(12).fill(0), p:Array(12).fill(0), ta:0, tl:0, tp:0};
+  const d = n => attBlocked ? '–' : bn(n);
+  const mrows = MONTHS.map((m, i) => `<tr><td class="l">${m}</td><td>${d(x.p[i])}</td><td class="${x.a[i] ? 'ca' : ''}">${d(x.a[i])}</td><td class="${x.l[i] ? 'cl' : ''}">${d(x.l[i])}</td></tr>`).join('');
+  $('pf').innerHTML = `<div class="pfc">
+    <div class="pfh1">
+      ${ph ? `<img class="av" src="${t.photo}" alt="" style="object-fit:cover;background:none">` : `<div class="av ph0" aria-label="ছবি নেই"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="8" r="4.2"/><path d="M3.5 22c0-4.7 3.8-8 8.5-8s8.5 3.3 8.5 8z"/></svg></div>`}
+      <h2>${esc(t.name)}</h2>
+      ${li ? `<div class="pfa"><a class="call ${tel?'':'off'}" href="${tel ? 'tel:' + esc(tel) : '#'}" title="কল">📞</a><a class="wa ${wa?'':'off'}" href="${wa ? 'https://wa.me/' + wa : '#'}" target="_blank" rel="noopener" title="WhatsApp">💬</a></div>` : ''}
+    </div>
+    <table class="pft">${row('শ্রেণি', esc(t.class || '—'))}${row('রোল', t.roll ? bn(esc(t.roll)) : '')}${row('পিতা', t.father ? esc(t.father) : '')}${li ? row('মোবাইল', t.phone ? bn(esc(t.phone)) : 'নম্বর নেই') : ''}</table>
+  </div>
+  <div class="pfc2">
+    <div class="yr"><button onclick="shiftY(-1)">◀</button><b>${bn(Y)} সাল (জানুয়ারি – ডিসেম্বর)</b><button onclick="shiftY(1)">▶</button></div>
+    <div class="psec">📅 হাজিরা <span>উপস্থিত: ${d(x.tp)} • অনুপস্থিত: ${d(x.ta)} • ছুটি: ${d(x.tl)}</span></div>
+    <table class="pmt"><thead><tr><th>মাস</th><th>উপস্থিত</th><th>অনুপস্থিত</th><th>ছুটি</th></tr></thead><tbody>${mrows}</tbody></table>
+  </div>
+  <div class="psec pr0">📋 রিপোর্ট কার্ড <span>${bn(Y)} সাল</span></div>
+  ${attBlocked ? '<div class="mu" style="text-align:center;padding:12px">🔒 রিপোর্ট কার্ড দেখতে লগইন করুন</div>' : ''}`;
+  if (attBlocked) { $('rcm').classList.add('hide'); document.body.classList.remove('rc-open'); rcId = null; }
+  else openRC(pfId);
+}
+function route(){
+  const m = /^#s=([^&]+)$/.exec(location.hash), bt = $('bt'), bl = $('bl');
+  if (!m) {
+    const was = pfId; pfId = null; if (was) closeRC();
+    document.body.classList.remove('pv'); document.title = 'ছাত্র/ছাত্রীর তালিকা';
+    bt.textContent = '🎓 ছাত্র/ছাত্রীর তালিকা'; bl.textContent = 'হোম'; bl.href = 'index.html';
+    if (was) window.scrollTo(0, listY);
+    return;
+  }
+  if (!pfId) listY = window.scrollY;
+  pfId = decodeURIComponent(m[1]);
+  document.body.classList.add('pv');
+  bt.textContent = '👤 শিক্ষার্থীর প্রোফাইল'; bl.textContent = '← তালিকা'; bl.href = '#';
+  drawProfile(); window.scrollTo(0, 0);
+}
+window.addEventListener('hashchange', route);
+route();
 </script>
 </body>
 </html>
