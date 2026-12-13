@@ -104,10 +104,11 @@
     #trans .tr { height:784px; }
     #trans .tr .pr-logo { width:96px; height:96px; }
     #trans .tr .pr-school h2 { font-size:31px; } #trans .tr .pr-school .sub { font-size:15px; line-height:1.55; }
-    #trans .tr .pr-title { font-size:18.5px; padding:5px 36px; margin-top:9px; }
+    #trans .tr .pr-exam { font-size:15px; }
+    #trans .tr .pr-title { font-size:18.5px; padding:6px 44px; } #trans .tr .pr-titlewrap { margin-top:7px; }
     #trans .tr .pr-scale { font-size:12.5px; } #trans .tr .pr-scale td, #trans .tr .pr-scale th { padding:4px 5px; }
     #trans .tr .pr-stu { margin-top:12px; } #trans .tr .pr-info td { font-size:14.5px; padding:6px 8px; }
-    #trans .tr .pr-tbl { margin-top:14px; font-size:15.5px; flex:1 1 auto; } #trans .tr .pr-tbl th { font-size:13.5px; padding:6px 5px; }
+    #trans .tr .pr-tbl { margin-top:14px; font-size:15.5px; flex:1 1 auto; } #trans .tr .pr-tbl th { font-size:12px; padding:6px 3px; white-space:nowrap; }
     #trans .tr .pr-tbl td { padding:1.5px 5px; } #trans .tr .pr-tbl td.gpa b { font-size:18px; } #trans .tr .pr-tbl tr.gt td { font-size:15px; }
     #trans .tr .pr-merit { margin-top:16px; font-size:14.5px; } #trans .tr .pr-merit th { font-size:14px; padding:6px; } #trans .tr .pr-merit td { height:38px; font-size:16px; }
     #trans .tr .pr-foot { padding-top:20px; padding-bottom:6px; } #trans .tr .pr-foot span { font-size:16px; }
@@ -204,7 +205,9 @@
   .pr-school { flex:1; text-align:center; min-width:0; }
   .pr-school h2 { margin:0; font-size:27px; line-height:1.25; font-weight:700; color:#1b1b3a; }
   .pr-school .sub { font-size:13.5px; line-height:1.5; margin-top:3px; color:#222; }
-  .pr-title { display:inline-block; margin-top:7px; padding:4px 34px; border-top:1px solid #888; border-bottom:2px solid #555; font-size:16.5px; font-weight:600; }
+  .pr-exam { font-size:13px; font-weight:500; line-height:1.3; margin-top:2px; color:#333; }
+  .pr-titlewrap { text-align:center; margin-top:6px; position:relative; z-index:1; }
+  .pr-title { display:inline-block; padding:5px 40px; border:2px solid #444; border-radius:14px; background:#f3f3f3; font-size:16.5px; font-weight:700; letter-spacing:.3px; }
   .pr-right { flex:none; }
   .pr-stu { display:flex; gap:8px; align-items:stretch; margin-top:8px; position:relative; z-index:1; }
   .pr-photo { width:62px; flex:none; border:1px solid #aaa; background:#dcdcdc; }
@@ -212,13 +215,14 @@
   .pr-info td { font-size:13px; }
   .pr-info td.k { background:#e4e4e4; color:#444; width:8%; }
   .pr-info td.v { width:17%; font-weight:700; text-align:center; }
+  .pr-info td.k { width:9%; } .pr-info td.v:nth-child(2) { width:36%; } .pr-info td.v:nth-child(4), .pr-info td.v:nth-child(6) { width:15%; }
   .pr-info, .pr-scale { border-collapse:collapse; font-size:11.5px; }
   .pr-info td, .pr-scale th, .pr-scale td { border:1px solid #b5b5b5; padding:3px 7px; line-height:1.3; }
   .pr-scale th { background:#e4e4e4; color:#444; }
   .pr-scale { text-align:center; } .pr-scale th { font-weight:600; } .pr-scale td { background:rgba(255,255,255,.55); padding:3px 5px; white-space:nowrap; }
   .pr-tbl { width:100%; border-collapse:collapse; margin-top:10px; font-size:13px; position:relative; z-index:1; white-space:normal; }
   .pr-tbl th, .pr-tbl td { border:1px solid #a8a8a8; padding:3px 5px; text-align:center; line-height:1.25; }
-  .pr-tbl th { background:#e1e5ec; font-weight:600; font-size:12px; }
+  .pr-tbl th { background:#e1e5ec; font-weight:600; font-size:11px; white-space:nowrap; padding:3px 3px; }
   .pr-tbl td.l { text-align:left; font-weight:600; }
   .pr-tbl td.n { font-weight:600; }
   .pr-tbl td.gpa { font-size:12px; line-height:1.5; } .pr-tbl td.gpa b { display:block; font-size:15px; font-weight:600; }
@@ -243,10 +247,11 @@
   .pr-foot { display:flex; justify-content:space-between; align-items:flex-end; margin-top:auto; padding:30px 24px 2px; position:relative; z-index:1; }
   .tr.fit .pr-logo { width:96px; height:96px; }
   .tr.fit .pr-school h2 { font-size:31px; } .tr.fit .pr-school .sub { font-size:15px; line-height:1.55; }
-  .tr.fit .pr-title { font-size:18.5px; padding:5px 36px; margin-top:9px; }
+  .tr.fit .pr-exam { font-size:15px; }
+  .tr.fit .pr-title { font-size:18.5px; padding:6px 44px; } .tr.fit .pr-titlewrap { margin-top:7px; }
   .tr.fit .pr-scale { font-size:12.5px; } .tr.fit .pr-scale td, .tr.fit .pr-scale th { padding:4px 5px; }
   .tr.fit .pr-stu { margin-top:12px; } .tr.fit .pr-info td { font-size:14.5px; padding:6px 8px; }
-  .tr.fit .pr-tbl { margin-top:14px; font-size:15.5px; flex:1 1 auto; } .tr.fit .pr-tbl th { font-size:13.5px; padding:6px 5px; }
+  .tr.fit .pr-tbl { margin-top:14px; font-size:15.5px; flex:1 1 auto; } .tr.fit .pr-tbl th { font-size:12px; padding:6px 3px; white-space:nowrap; }
   .tr.fit .pr-tbl td { padding:1.5px 5px; } .tr.fit .pr-tbl td.gpa b { font-size:18px; } .tr.fit .pr-tbl tr.gt td { font-size:15px; }
   .tr.fit .pr-merit { margin-top:16px; font-size:14.5px; } .tr.fit .pr-merit th { font-size:14px; padding:6px; } .tr.fit .pr-merit td { height:38px; font-size:16px; }
   .tr.fit .pr-foot { padding-top:20px; padding-bottom:6px; } .tr.fit .pr-foot span { font-size:16px; }
@@ -262,7 +267,8 @@
   .tr.col { background:#f6fbf8; border:2px solid #0b5c37; box-shadow:inset 0 0 0 3px #fff, inset 0 0 0 4.5px #c9a227; color:#14231b; }
   .tr.col .pr-logo { border-color:#c9a227; }
   .tr.col .pr-school h2 { color:#0b5c37; }
-  .tr.col .pr-title { border-top-color:#c9a227; border-bottom-color:#0b5c37; color:#0b5c37; }
+  .tr.col .pr-exam { color:#0b5c37; }
+  .tr.col .pr-title { border-color:#0b5c37; background:#eaf5ee; color:#0b5c37; }
   .tr.col .pr-photo { border-color:#0f7a4a; background:#e3f2e9; }
   .tr.col .pr-info td, .tr.col .pr-scale td, .tr.col .pr-tbl td, .tr.col .pr-merit td, .tr.col .pr-co td { border-color:#9bbfab; }
   .tr.col .pr-info td.k { background:#dcefe3; color:#0b5c37; }
@@ -1174,9 +1180,9 @@ function renderTranscript(R, subs) {
     + `<tr><th>${T('Grade','গ্রেড')}</th>${sc.map(x => `<td>${x[1]}</td>`).join('')}</tr>`
     + `<tr><th>${T('Point','পয়েন্ট')}</th>${sc.map(x => `<td>${N(x[2])}</td>`).join('')}</tr>`
     + `<tr><th>${T('Remarks','মন্তব্য')}</th>${sc.map(x => `<td>${T(x[3], x[4])}</td>`).join('')}</tr></table>`;
-  const head = `<tr><th style="width:36px">${T('Sl.','ক্রম')}</th><th style="width:250px">${T('Subjects','বিষয়')}</th><th>${T('Full<br>Marks','পূর্ণমান')}</th><th>CQ</th><th>MCQ</th><th>${T('Practical','ব্যবহারিক')}</th>`
-    + `<th>${T('Total<br>Marks','মোট<br>নম্বর')}</th><th>${T('Highest<br>Marks','সর্বোচ্চ<br>নম্বর')}</th>`
-    + `<th>${T('Letter<br>Grade','লেটার<br>গ্রেড')}</th><th>${T('Grade<br>Point','গ্রেড<br>পয়েন্ট')}</th><th>GPA</th><th style="width:96px">${T('Remarks','মন্তব্য')}</th></tr>`;
+  const head = `<tr><th style="width:36px">${T('Sl.','ক্রম')}</th><th style="width:170px">${T('Subjects','বিষয়')}</th><th>${T('Full Marks','পূর্ণমান')}</th><th>CQ</th><th>MCQ</th><th>${T('Practical','ব্যবহারিক')}</th>`
+    + `<th>${T('Total Marks','মোট নম্বর')}</th><th>${T('Highest Marks','সর্বোচ্চ নম্বর')}</th>`
+    + `<th>${T('Letter Grade','লেটার গ্রেড')}</th><th>${T('Grade Point','গ্রেড পয়েন্ট')}</th><th>GPA</th><th style="width:96px">${T('Remarks','মন্তব্য')}</th></tr>`;
   const part = R.rows.filter(s => s.present);
   const pt = (st, sj, pi) => { const e = st.ev.get(sj); if (!e || (sj.cfg.optional && !e.hasAny)) return null; return sj.papers.length > 1 ? e.papers[pi] : e.total; };
   const hmemo = new Map();
@@ -1228,10 +1234,9 @@ function renderTranscript(R, subs) {
       }
     });
     rows += `<tr class="gt"><td colspan="2" style="text-align:right">${T('Grand Total :', 'সর্বমোট :')}</td><td>${N(gFull)}</td><td colspan="3">(${T('Out of', 'মোট')} ${N(gFull)})</td><td>${fi(gTotal)}</td><td colspan="5"></td></tr>`;
-    const info = [[T('ID', 'আইডি'), esc(idOf(st))], [T('Name', 'নাম'), esc(st.name)], [T('Medium', 'মাধ্যম'), esc(tmed)], [T('Shift', 'শিফট'), esc(tshift)],
-                  [T('Class', 'শ্রেণি'), cls], [T('Section', 'শাখা'), esc(secOf(st))], [T('Group', 'গ্রুপ'), esc(grpOf(st))], [T('Roll', 'রোল'), N(st.roll)]];
+    const info = [[T('Name', 'নাম'), esc(st.name)], [T('Roll', 'রোল'), N(st.roll)], [T('Class', 'শ্রেণি'), cls]];
     const cell = r => `<td class="k">${r[0]}</td><td class="v">${r[1] || '&nbsp;'}</td>`;
-    const infoHtml = `<table class="pr-info"><tr>${info.slice(0, 4).map(cell).join('')}</tr><tr>${info.slice(4).map(cell).join('')}</tr></table>`;
+    const infoHtml = `<table class="pr-info"><tr>${info.map(cell).join('')}</tr></table>`;
     const so = stuObj(st.roll, secOf(st)), rk = st.roll + '|' + String(secOf(st)).trim().toLowerCase();
     let at = so ? ATT[so.id] : null;
     if (at) { ATT_R[rk] = at; if (!(st.roll in ATT_R)) ATT_R[st.roll] = at; }
@@ -1249,9 +1254,8 @@ function renderTranscript(R, subs) {
     const co = `<table class="pr-co"><tr><td class="cot">${T('Co-curriculum', 'কো-কারিকুলাম')}</td><td class="cob">` + (coItems.length ? coItems : [null]).map(l => !l ? `<span class="cnf">${T('Co-curriculum not found', 'কো-কারিকুলাম পাওয়া যায়নি')}</span>` : `<span class="ci${l[0] || l[1] ? '' : ' empty'}"><span class="cl" contenteditable="true">${esc(l[0])}</span>: <span class="cv" contenteditable="true">${l[1]}</span>%</span>`).join('') + `</td></tr></table>`;
     const sg = en ? ['Signature of Class Teacher', 'Signature of Coordinator', 'Signature of ' + esc(signer)] : ['শ্রেণি শিক্ষকের স্বাক্ষর', 'সমন্বয়কারীর স্বাক্ষর', esc(signer) + '-এর স্বাক্ষর'];
     return `<div class="tr${colMode ? ' col' : ''}" data-en="${en ? 1 : 0}" data-roll="${st.roll}" data-name="${esc(st.name)}">${wm}`
-      + `<div class="pr-head"><div class="pr-left"><div class="pr-logo${logoCls}">${logo}</div><div class="pr-school"><h2>${inst}</h2>${subHtml ? `<div class="sub">${subHtml}</div>` : ''}`
-      + `<div class="pr-title">${T('Progress Report', 'প্রগ্রেস রিপোর্ট')} : ${exam}</div></div></div>`
-      + `<div class="pr-right">${scaleHtml}</div></div>`
+      + `<div class="pr-head"><div class="pr-left"><div class="pr-logo${logoCls}">${logo}</div><div class="pr-school"><h2>${inst}</h2><div class="pr-exam">${exam}</div>${subHtml ? `<div class="sub">${subHtml}</div>` : ''}`
+      + `<div class="pr-titlewrap"><div class="pr-title">${T('Progress Report', 'প্রগ্রেস রিপোর্ট')}</div></div></div><div class="pr-logo" style="visibility:hidden;border:none" aria-hidden="true"></div></div></div>`
       + `<div class="pr-stu"><div class="pr-photo"></div>${infoHtml}</div>`
       + `<table class="pr-tbl"><thead>${head}</thead><tbody>${rows}</tbody></table>${co}${merit}`
       + `<div class="pr-foot"><span>${sg[0]}</span><span>${sg[1]}</span><span>${sg[2]}</span></div></div>`;
