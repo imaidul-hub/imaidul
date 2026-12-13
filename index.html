@@ -298,7 +298,7 @@ function renderMy(){
 
   const todayHol = holMap[todayStr], todayExam = examOn(todayStr);
   let nextRow = (todayHol || todayExam) ? null : (todayRows[0] || null), whenLbl = 'আজ';
-  if (!nextRow) {
+  if (!nextRow && !todayHol && !todayExam) {   // ছুটি/পরীক্ষার দিনে পরবর্তী ক্লাস খোঁজা হবে না
     for (let i = 1; i <= 21 && !nextRow; i++) {
       const dt = new Date(now.getFullYear(), now.getMonth(), now.getDate() + i);
       if (holMap[ds(dt)] || examOn(ds(dt))) continue;   // ছুটি ও পরীক্ষার দিন বাদ
@@ -317,7 +317,7 @@ function renderMy(){
 
   MY().innerHTML = `<div class="card">
     <div class="myh"><b>📅 আপনার পরবর্তী ক্লাস</b></div>
-    ${todayExam && !todayHol ? examNote : holNote + body}</div>`;
+    ${todayHol ? holNote : (todayExam ? examNote : body)}</div>`;
 }
 
 // প্রতি ১ সেকেন্ড পর পর বর্তমান সময় চেক করা এবং অ্যালার্ম বাজানো
