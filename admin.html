@@ -1873,20 +1873,17 @@ function rmxMount(){
         if (!ready) return;
         win.render();
         const name = win.eval("fname('মেধা_তালিকা')");
-        const AB = win.AndroidPrint;
+        const AB = win.AndroidPrint || window.AndroidPrint;
         if (AB) {
           // অ্যান্ড্রয়েড অ্যাপ (WebView): ব্রাউজারের ডাউনলোড কাজ করে না, তাই PDF বানিয়ে অ্যাপের ব্রিজে দেওয়া হয়
           const setMsg = (t, ok) => { if (m) { m.textContent = t; m.className = 'hint' + (ok ? ' okmsg' : ''); } };
-          const bridge = ['savePdf', 'saveFile', 'sharePdf'].find(k => typeof AB[k] === 'function');
+          const bridge = typeof AB.saveFile === 'function';
           if (bridge) {
             setMsg('⏳ PDF তৈরি হচ্ছে...');
             await win.pdfLibs();
-            const J = win.jspdf, Orig = J.jsPDF; let got = null;
-            J.jsPDF = function () { const d = new (Function.prototype.bind.apply(Orig, [null].concat([].slice.call(arguments))))(); d.save = n => { got = { n: n || name, u: d.output('datauristring') }; }; return d; };
-            try { await win.pdfTable(name); } finally { J.jsPDF = Orig; }
-            if (!got) throw new Error('PDF তৈরি হয়নি');
-            if (bridge === 'saveFile') AB.saveFile(got.n, got.u, 'application/pdf'); else AB[bridge](got.n, got.u);
-            setMsg('✅ PDF সেভ হয়েছে', true);
+            const res = await rsMakePdf(win, () => win.pdfTable(name));
+            const kb = rsSavePdf(AB, res);
+            setMsg('✅ PDF সেভ হয়েছে (' + kb + ' KB) — ডাউনলোড ফোল্ডারে দেখুন', true);
           } else {
             // অ্যাপে PDF সেভের ব্রিজ নেই: প্রিন্ট ডায়ালগ খোলে (সেখান থেকে "Save as PDF" বাছুন; A4 ল্যান্ডস্কেপ)
             const v = g('view'), old = v.value;
@@ -1933,6 +1930,20 @@ function rmxMount(){
     top_.addEventListener('afterprint', resetT);
     const dp = win.doPrint;
     if (typeof dp === 'function') win.doPrint = function(){ setT(); try { return dp.apply(this, arguments); } finally { setTimeout(resetT, 60000); } };
+    // শুধু ফলাফল প্রিন্ট (অ্যাডমিন পেজের হেডিং/বাটন বাদ)
+    win.doPrint = function(){ if (!rsPrintResult(f) && typeof dp === 'function') return dp.apply(this, arguments); };
+    // অ্যাপে ডাউনলোড বাটন: সঠিক PDF ফাইল Downloads-এ সেভ
+    const AB0 = win.AndroidPrint || window.AndroidPrint;
+    if (AB0 && typeof AB0.saveFile === 'function') {
+      win.runDl = async function(fn){
+        const btn = g('dl'), old = btn.textContent, tt = g('toast'), er = g('err');
+        const T = t => { if (tt) { tt.textContent = t || ''; tt.style.display = t ? 'block' : 'none'; } };
+        btn.disabled = true; er.textContent = '';
+        try { await win.pdfLibs(); const res = await rsMakePdf(win, fn); const kb = rsSavePdf(AB0, res); T('✅ PDF সেভ হয়েছে (' + kb + ' KB)'); setTimeout(() => T(''), 3000); }
+        catch (e) { console.error(e); T(''); er.textContent = 'ডাউনলোড ব্যর্থ: ' + ((e && e.message) || e); }
+        btn.disabled = false; btn.textContent = old;
+      };
+    }
   })();
 
   const fill = () => {
@@ -1959,6 +1970,135 @@ function rmxMount(){
     btn.disabled = false;
   };
 }
+
+/* ===== অ্যাপের জন্য সঠিক PDF তৈরি (জাভা কোড বদলানো ছাড়া) =====
+   জাভার saveFile() লেখা (UTF-8) সেভ করে, বাইনারি নয়। তাই PDF পুরোপুরি ASCII-তে বানানো হয়
+   (ছবি ASCII85 এনকোড করে), ফলে ফাইলটি ঠিকমতো খোলে। */
+function rsA85(u8){
+  const out = [];
+  for (let i = 0; i < u8.length; i += 4) {
+    const n = Math.min(4, u8.length - i);
+    let v = 0;
+    for (let j = 0; j < 4; j++) v = v * 256 + (j < n ? u8[i + j] : 0);
+    const c = [0, 0, 0, 0, 0];
+    for (let k = 4; k >= 0; k--) { c[k] = (v % 85) + 33; v = Math.floor(v / 85); }
+    out.push(String.fromCharCode.apply(null, c.slice(0, n + 1)));
+  }
+  return out.join('') + '~>';
+}
+function rsJpegInfo(u8){
+  let i = 2;
+  while (i + 9 < u8.length) {
+    if (u8[i] !== 0xFF) { i++; continue; }
+    const m = u8[i + 1];
+    if (m === 0xFF) { i++; continue; }
+    if (m >= 0xC0 && m <= 0xCF && m !== 0xC4 && m !== 0xC8 && m !== 0xCC)
+      return { h: (u8[i + 5] << 8) | u8[i + 6], w: (u8[i + 7] << 8) | u8[i + 8], c: u8[i + 9] };
+    i += 2 + ((u8[i + 2] << 8) | u8[i + 3]);
+  }
+  throw new Error('ছবি পড়া যায়নি');
+}
+function rsBuildPdf(rec){
+  const MM = 72 / 25.4, PW = rec.w * MM, PH = rec.h * MM, objs = [];
+  const add = t => { objs.push(t); return objs.length; };
+  add(''); add('');
+  const kids = [];
+  rec.pages.forEach(items => {
+    const xo = []; let cs = '';
+    items.forEach((it, k) => {
+      const bin = atob(it.d.split(',')[1]), u8 = new Uint8Array(bin.length);
+      for (let q = 0; q < bin.length; q++) u8[q] = bin.charCodeAt(q);
+      const inf = rsJpegInfo(u8), enc = rsA85(u8);
+      const id = add('<< /Type /XObject /Subtype /Image /Width ' + inf.w + ' /Height ' + inf.h + ' /ColorSpace ' + (inf.c === 1 ? '/DeviceGray' : '/DeviceRGB')
+        + ' /BitsPerComponent 8 /Filter [/ASCII85Decode /DCTDecode] /Length ' + enc.length + ' >>\nstream\n' + enc + '\nendstream');
+      xo.push('/Im' + k + ' ' + id + ' 0 R');
+      const w = it.w * MM, h = it.h * MM, x = it.x * MM, y = PH - it.y * MM - h;
+      cs += 'q ' + w.toFixed(2) + ' 0 0 ' + h.toFixed(2) + ' ' + x.toFixed(2) + ' ' + y.toFixed(2) + ' cm /Im' + k + ' Do Q\n';
+    });
+    const cid = add('<< /Length ' + cs.length + ' >>\nstream\n' + cs + 'endstream');
+    const pid = add('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ' + PW.toFixed(2) + ' ' + PH.toFixed(2) + '] /Resources << /XObject << ' + xo.join(' ') + ' >> >> /Contents ' + cid + ' 0 R >>');
+    kids.push(pid + ' 0 R');
+  });
+  objs[0] = '<< /Type /Catalog /Pages 2 0 R >>';
+  objs[1] = '<< /Type /Pages /Kids [' + kids.join(' ') + '] /Count ' + kids.length + ' >>';
+  let out = '%PDF-1.4\n'; const offs = [];
+  objs.forEach((b, i) => { offs.push(out.length); out += (i + 1) + ' 0 obj\n' + b + '\nendobj\n'; });
+  const xr = out.length;
+  out += 'xref\n0 ' + (objs.length + 1) + '\n0000000000 65535 f \n' + offs.map(o => String(o).padStart(10, '0') + ' 00000 n \n').join('')
+    + 'trailer\n<< /Size ' + (objs.length + 1) + ' /Root 1 0 R >>\nstartxref\n' + xr + '\n%%EOF\n';
+  return out;
+}
+// iframe-এর pdfTable/pdfCards চালিয়ে jsPDF-এর কলগুলো ধরে নিজস্ব ASCII PDF বানায়
+async function rsMakePdf(win, fn){
+  const J = win.jspdf, Orig = J.jsPDF; let got = null;
+  J.jsPDF = function (o) {
+    o = o || {};
+    const land = String(o.orientation || 'p').charAt(0).toLowerCase() === 'l';
+    const r = { w: land ? 297 : 210, h: land ? 210 : 297, pages: [[]] };
+    this.addPage = () => { r.pages.push([]); };
+    this.addImage = (d, fmt, x, y, w, h) => { r.pages[r.pages.length - 1].push({ d, x, y, w, h }); };
+    this.save = n => { got = { n, r }; };
+  };
+  try { await fn(); } finally { J.jsPDF = Orig; }
+  if (!got) throw new Error('PDF তৈরি হয়নি');
+  return { name: got.n, pdf: rsBuildPdf(got.r) };
+}
+function rsSavePdf(AB, res){
+  if (res.pdf.slice(0, 4) !== '%PDF') throw new Error('PDF ফাইলটি ঠিকমতো তৈরি হয়নি');
+  AB.saveFile(res.name, res.pdf, 'application/pdf');
+  return Math.round(res.pdf.length / 1024);
+}
+
+/* ===== শুধু ফলাফল প্রিন্ট (অ্যাডমিন পেজের হেডিং, ট্যাব, বাটন বাদ) ===== */
+(function(){
+  const st = document.createElement('style');
+  st.textContent = '#rsPrintHost{display:none}@media print{html.rs-printing body>*:not(#rsPrintHost){display:none!important}'
+    + 'html.rs-printing,html.rs-printing body{background:#fff!important;margin:0!important;padding:0!important;height:auto!important;min-height:0!important;overflow:visible!important}'
+    + 'html.rs-printing #rsPrintHost{display:block!important}}';
+  document.head.appendChild(st);
+})();
+function rsPrintClean(){
+  document.documentElement.classList.remove('rs-printing');
+  ['rsPrintHost', 'rsPrintPage'].forEach(id => { const e = document.getElementById(id); if (e) e.remove(); });
+}
+window.addEventListener('afterprint', rsPrintClean);
+function rsPrintResult(f){
+  const win = f.contentWindow, doc = f.contentDocument;
+  if (!doc) return false;
+  const shown = ['report', 'students', 'admit', 'trans'].map(id => doc.getElementById(id)).filter(e => e && win.getComputedStyle(e).display !== 'none');
+  if (!shown.length) return false;
+  rsPrintClean();
+  const table = shown.some(e => e.id === 'report');
+  let pz = '1';
+  if (table) {
+    try { win.dispatchEvent(new win.Event('beforeprint')); pz = doc.getElementById('tbl').style.getPropertyValue('--pz') || '1'; win.dispatchEvent(new win.Event('afterprint')); } catch (e) {}
+  }
+  let css = '';
+  doc.querySelectorAll('style').forEach(x => { css += x.textContent + '\n'; });
+  css = css.replace(/@page[^{]*\{[^}]*\}/g, '').replace(/\bpage\s*:\s*[A-Za-z0-9_-]+\s*;?/g, '').replace(/:root/g, ':host');
+  const host = document.createElement('div'); host.id = 'rsPrintHost';
+  const root = host.attachShadow({ mode: 'open' });
+  const base = document.createElement('style');
+  base.textContent = ":host{display:block;color:#111;background:#fff;font-family:'Noto Sans Bengali','Kalpurush','SolaimanLipi','Nirmala UI','Vrinda',system-ui,sans-serif;-webkit-print-color-adjust:exact;print-color-adjust:exact}\n" + css;
+  root.appendChild(base);
+  shown.forEach(n => root.appendChild(n.cloneNode(true)));
+  root.querySelectorAll('.no-print').forEach(e => e.remove());
+  root.querySelectorAll('[contenteditable]').forEach(e => e.removeAttribute('contenteditable'));
+  const t = root.querySelector('#tbl'); if (t) t.style.setProperty('--pz', pz);
+  const pg = document.createElement('style'); pg.id = 'rsPrintPage';
+  pg.textContent = table ? '@page{size:A4 landscape;margin:6.35mm}' : '@page{size:A4 portrait;margin:8mm}';
+  document.head.appendChild(pg);
+  document.body.appendChild(host);
+  const imgs = [...root.querySelectorAll('img')].filter(i => !i.complete).map(i => new Promise(r => { i.onload = i.onerror = r; }));
+  Promise.race([Promise.all(imgs), new Promise(r => setTimeout(r, 2500))]).then(() => {
+    document.documentElement.classList.add('rs-printing');
+    if (window.AndroidPrint && typeof window.AndroidPrint.print === 'function') window.AndroidPrint.print(); else window.print();
+    // প্রিন্ট ডায়ালগ বন্ধ হয়ে ফিরে এসে প্রথম ট্যাপে পরিষ্কার
+    setTimeout(() => document.addEventListener('pointerdown', rsPrintClean, { once: true, capture: true }), 1500);
+  });
+  return true;
+}
+
 $('resFrame').addEventListener('load', rmxMount);
 
 // ইনপুট করা নম্বর → Excel → results কালেকশন
