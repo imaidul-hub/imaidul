@@ -2094,7 +2094,7 @@ function rsPrintClean(){
   document.documentElement.classList.remove('rs-printing');
   ['rsPrintHost', 'rsPrintPage'].forEach(id => { const e = document.getElementById(id); if (e) e.remove(); });
 }
-window.addEventListener('afterprint', rsPrintClean);
+window.addEventListener('afterprint', () => { if (!window.__rsHold) rsPrintClean(); });
 function rsPrintResult(f){
   const win = f.contentWindow, doc = f.contentDocument;
   if (!doc) return false;
@@ -2357,9 +2357,19 @@ function rsmPrint(){
   const restore = () => { document.title = oldT; window.removeEventListener('afterprint', restore); };
   window.addEventListener('afterprint', restore);
   document.documentElement.classList.add('rs-printing');
+  // প্রিন্ট ডায়ালগে কাগজের সাইজ বদলালে পেজ আবার লে-আউট হয়, তাই ডায়ালগ বন্ধ না হওয়া পর্যন্ত শুধু সামারি রাখা হয়
+  window.__rsHold = true;
+  let seenHidden = false;
+  const release = () => {
+    document.removeEventListener('visibilitychange', onVis);
+    document.removeEventListener('pointerdown', release, true);
+    window.__rsHold = false; rsPrintClean();
+  };
+  const onVis = () => { if (document.hidden) seenHidden = true; else if (seenHidden) setTimeout(release, 300); };
+  document.addEventListener('visibilitychange', onVis);
   setTimeout(() => {
     if (window.AndroidPrint && typeof window.AndroidPrint.print === 'function') window.AndroidPrint.print(); else window.print();
-    setTimeout(() => document.addEventListener('pointerdown', rsPrintClean, {once: true, capture: true}), 1500);
+    setTimeout(() => document.addEventListener('pointerdown', release, {once: true, capture: true}), 4000);
   }, 150);
 }
 //এক্সেল থেকে লোড
