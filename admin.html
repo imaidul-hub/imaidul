@@ -2344,9 +2344,14 @@ function rsmPrint(){
     + '#rsPrintHost tbody tr:nth-child(odd) td{background:#f0f9f3}#rsPrintHost tbody tr:nth-child(even) td{background:#dcf0e3}#rsPrintHost th{background:#c4e4d0}#rsPrintHost .ttl{background:#0f7a4a;color:#fff;padding:8px 10px;margin-bottom:10px}#rsPrintHost .ttl h1,#rsPrintHost .ttl h2{color:#fff;margin:0}#rsPrintHost .ttl h2{margin-top:3px}#rsPrintHost td.ok,#rsPrintHost th.ok{color:#0a7a34}#rsPrintHost td.no,#rsPrintHost th.no{color:#c4161c}'
     + '</style><div class="ttl"><h1>চাটপাড়া ফাযিল (ডিগ্রি) মাদ্রাসা</h1><h2>নম্বর জমা সামারি — ' + esc(exam) + '</h2></div>' + tbl;
   const pg = document.createElement('style'); pg.id = 'rsPrintPage';
-  pg.textContent = '@page{size:A4 portrait;margin:8mm}';
+  // WebView-তে @media print-এর ওপর ভরসা না করে সামারি ছাড়া বাকি সব স্ক্রিনেও লুকানো হয় (প্রিন্ট শেষে/ট্যাপে ফিরে আসে)
+  pg.textContent = '@page{size:A4 portrait;margin:8mm}'
+    + 'html.rs-printing body>*:not(#rsPrintHost){display:none!important}'
+    + 'html.rs-printing,html.rs-printing body{background:#fff!important;margin:0!important;padding:0!important;height:auto!important;min-height:0!important;overflow:visible!important;position:static!important}'
+    + 'html.rs-printing #rsPrintHost{display:block!important;position:static!important;width:100%!important}';
   document.head.appendChild(pg);
   document.body.appendChild(host);
+  window.scrollTo(0, 0);
   // প্রিন্ট/PDF ফাইলের নাম ব্রাউজার পেজের টাইটেল থেকে নেয়
   const oldT = document.title; document.title = exam.replace(/[\/:*?"<>|\\]+/g, '-') + '_সামারি';
   const restore = () => { document.title = oldT; window.removeEventListener('afterprint', restore); };
