@@ -813,9 +813,12 @@ function compute(grid, L, opts) {
     const failNames = present ? reg.filter(s => ev.get(s).gp === 0).map(s => s.name) : [];
     const pass = present && failNames.length === 0 && reg.length > 0;
     const total = reg.reduce((a, s) => a + ev.get(s).total, 0) + (opts.optTotal ? opt.reduce((a, s) => a + ev.get(s).total, 0) : 0);
-    const gpa = pass ? reg.reduce((a, s) => a + ev.get(s).gp, 0) / reg.length : null;
+    // GPA = (আবশ্যিক বিষয়ের GP যোগফল ÷ বিষয় সংখ্যা) + ঐচ্ছিক বিষয়ের (GP − ২) ÷ বিষয় সংখ্যা; সর্বোচ্চ ৫
+    const gpa0 = pass ? reg.reduce((a, s) => a + ev.get(s).gp, 0) / reg.length : null;
+    const bonus = opt.reduce((m, s) => { const e = ev.get(s); return e.hasAny ? Math.max(m, Math.max(0, (e.gp ?? 0) - 2)) : m; }, 0);
+    const gpa = pass ? Math.min(5, gpa0 + bonus / reg.length) : null;
     list.push({ roll:num(grid[cl(L.rollCol) + r]), name:stuName(num(grid[cl(L.rollCol) + r]), L.sectionCol ? grid[cl(L.sectionCol) + r] : ''), ev, present, pass, failNames,
-                failN:failNames.length, total, gpa, grade: pass ? letter(gpa) : (present ? 'F' : null),
+                failN:failNames.length, total, gpa, gpa0, grade: pass ? letter(gpa) : (present ? 'F' : null),
                 status: !present ? 'absent' : pass ? 'pass' : 'fail' });
   }
   { const miss = list.filter(s => !s.name).length, h = $('nameHint');
@@ -1206,8 +1209,8 @@ function renderTranscript(R, subs) {
     const shownOpt = R.opt.filter(sj => st.ev.get(sj).hasAny);
     const all = [...regOrd, ...shownOpt];
     const bonus = shownOpt.reduce((m, sj) => Math.max(m, Math.max(0, (st.ev.get(sj).gp ?? 0) - 2)), 0);
-    const g1 = st.status === 'pass' ? st.gpa : 0;
-    const g2 = st.status === 'pass' ? Math.min(5, st.gpa + bonus / Nreg) : 0;
+    const g1 = st.status === 'pass' ? st.gpa0 : 0;
+    const g2 = st.status === 'pass' ? st.gpa : 0;
     const gL = letter(g2), failed = st.status === 'fail';
     const totRows = all.reduce((a, sj) => a + sj.papers.length, 0);
     let rows = '', sl = 0, gTotal = 0, gFull = 0, firstRow = true;
