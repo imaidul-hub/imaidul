@@ -68,6 +68,18 @@ select{font:inherit;padding:10px;border-radius:8px;border:1px solid var(--bd);ba
 .rmh,.rmr{display:flex;align-items:center;gap:6px}
 .rmh{position:sticky;top:0;z-index:2;background:var(--card);font-size:12px;color:var(--mu);padding:6px 0;border-bottom:2px solid var(--bd)}
 .rmr{padding:7px 0;border-bottom:1px solid var(--bd)}
+.rsm-w{overflow-x:auto;margin-top:8px}
+.rsm{width:100%;border-collapse:collapse;font-size:15px;background:#fff;color:#000}
+.rsm th,.rsm td{border:1px solid #000;padding:5px 8px;vertical-align:top;text-align:left;color:#000;line-height:1.6}
+.rsm th{font-weight:700;background:#fff}
+.rsm td.c{font-weight:700;white-space:nowrap}
+.rsm ul{margin:0;padding-left:18px;list-style:disc}
+.rsm tbody tr:nth-child(odd) td{background:#f0f9f3}
+.rsm tbody tr:nth-child(even) td{background:#dcf0e3}
+.rsm th{background:#c4e4d0}
+.rsm td.ok,.rsm th.ok{color:#0a7a34}
+.rsm td.no,.rsm th.no{color:#c4161c}
+.rsm li{margin:0}
 .rmn{flex:1;min-width:0}.rmn b{font-size:14px;overflow-wrap:anywhere}
 .rmc{width:60px;text-align:center;flex:none}
 input.rm-in{width:60px;flex:none;padding:8px 2px;text-align:center;margin:0}
@@ -429,6 +441,11 @@ body.sl-leave{opacity:0;transition:opacity .18s ease}
 
     <!-- ফলাফল ইনপুট (নম্বর এন্ট্রি) -->
     <div id="p13" class="hide">
+      <div class="tabs" style="display:flex;gap:6px;margin-bottom:10px">
+        <button type="button" id="rmTabIn" class="on" onclick="rmTab(0)">✍️ ফলাফল ইনপুট</button>
+        <button type="button" id="rmTabSm" onclick="rmTab(1)">📋 নম্বর জমা সামারি</button>
+      </div>
+      <div id="rmInWrap">
       <div class="card">
         <h3 style="margin-top:0">✍️ ফলাফল ইনপুট</h3>
         <div class="mu">পরীক্ষা, শ্রেণি ও বিষয় বেছে নিলে নিচে ছাত্র/ছাত্রীর নাম ও রোল আসবে। ICT বিষয়ে MCQ + ব্যবহারিক, বাকি বিষয়ে MCQ + CQ-এর ঘর আসবে। ঘর ফাঁকা থাকলে "অনুপস্থিত" দেখাবে।</div>
@@ -462,6 +479,22 @@ body.sl-leave{opacity:0;transition:opacity .18s ease}
         </div>
         <div class="mu" id="rmPubInfo" style="margin-top:6px">সেভ করলে নম্বর ডাটাবেসে জমা হবে। প্রকাশ না করা পর্যন্ত শুধু অ্যাডমিন দেখতে পাবে; প্রকাশ করলে সবাই দেখতে পাবে। পরে "প্রকাশ/অপ্রকাশিত" বাটনে বদলানো যাবে। (খাতার ঘরে লেখা নম্বর নিজে থেকেও সেভ হয়, কিন্তু প্রকাশ হয় না।)</div>
         <div id="rmSt" style="margin-top:8px;font-weight:600;font-size:14px;white-space:pre-wrap"></div>
+      </div>
+
+      </div><!-- /rmInWrap -->
+
+      <!-- নম্বর জমা সামারি -->
+      <div id="rmSmWrap" class="hide">
+        <div class="card">
+          <h3 style="margin-top:0">📋 নম্বর জমা সামারি</h3>
+          <div class="mu">পরীক্ষা বেছে নিন। সব শ্রেণির ফলাফল জমার অবস্থা নিচের টেবিলে একসাথে দেখাবে।</div>
+          <select id="rsmE"></select>
+          <div id="rsmCl" class="hide" style="margin-top:6px"></div>
+        </div>
+        <div class="card" id="rsmCard">
+          <div id="rsmT" class="rsm-w"></div>
+          <button type="button" class="act" id="rsmPr" onclick="rsmPrint()" style="margin-top:10px">🖨️ প্রিন্ট</button>
+        </div>
       </div>
     </div>
 
@@ -2219,6 +2252,111 @@ function rmWatchCnt(){
 const rmFillSubOld = rmFillSub;
 rmFillSub = function(){ rmFillSubOld(); rmWatchCnt(); };
 $('rmE').addEventListener('change', rmWatchCnt);
+$('rsmE').addEventListener('change', rsmWatch);
+
+// ===== নম্বর জমা সামারি: শ্রেণিভিত্তিক "জমা হয়েছে | জমা হয়নি" =====
+var rsmUnsub = null, rsmDocs = null, rsmCls = new Set(), rsmKnown = new Set();
+function rmTab(n){
+  $('rmInWrap').classList.toggle('hide', n === 1);
+  $('rmSmWrap').classList.toggle('hide', n !== 1);
+  $('rmTabIn').classList.toggle('on', n !== 1);
+  $('rmTabSm').classList.toggle('on', n === 1);
+  if (n === 1) { rsmFillExam(); rsmWatch(); }
+  else { if (rsmUnsub) rsmUnsub(); rsmUnsub = null; }
+}
+function rsmFillExam(){
+  const names = [...new Set([...exs.map(e => e.exam), ...eps.map(e => e.name)].filter(Boolean))].sort((a, b) => a.localeCompare(b, 'bn'));
+  const keep = $('rsmE').value || $('rmE').value;
+  $('rsmE').innerHTML = '<option value="">-- পরীক্ষার নাম বেছে নিন --</option>' + names.map(n => `<option value="${esc(n)}">${esc(n)}</option>`).join('');
+  if (names.includes(keep)) $('rsmE').value = keep;
+}
+function rsmWatch(){
+  if (rsmUnsub) rsmUnsub();
+  rsmUnsub = null; rsmDocs = null; rsmCls = new Set(); rsmKnown = new Set();
+  if (!$('rsmE').value) return rsmRender();
+  $('rsmT').innerHTML = '<div class="mu">লোড হচ্ছে...</div>';
+  rsmUnsub = db.collection('resultMarks').where('exam', '==', $('rsmE').value).onSnapshot(q => { rsmDocs = q.docs.map(d => d.data()); rsmRender(); },
+    e => { console.error(e); $('rsmT').innerHTML = '<div class="mu" style="color:var(--er)">❌ লোড করা যায়নি</div>'; });
+}
+function rsmClassList(){
+  const ex = $('rsmE').value;
+  return ALL_CLASSES.slice();
+}
+function rsmRenderCls(){
+  const box = $('rsmCl'), list = $('rsmE').value ? rsmClassList() : [];
+  box.classList.toggle('hide', !list.length);
+  if (!list.length) { box.innerHTML = ''; return; }
+  const all = list.every(c => rsmCls.has(c));
+  box.innerHTML = '<div class="mu">যে শ্রেণিগুলোর সামারি দেখতে চান সেগুলো বেছে নিন (একাধিক বাছা যায়)</div>'
+    + `<label style="display:flex;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--bd);cursor:pointer;font-weight:700"><input type="checkbox" data-all="1" style="width:auto;margin:0" ${all ? 'checked' : ''}><span>সব শ্রেণি</span></label>`
+    + list.map((c, i) => `<label style="display:flex;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--bd);cursor:pointer"><input type="checkbox" data-c="${i}" style="width:auto;margin:0" ${rsmCls.has(c) ? 'checked' : ''}><span>${esc(c)}</span></label>`).join('');
+  box.onchange = e => {
+    if (e.target.dataset.all) { list.forEach(c => e.target.checked ? rsmCls.add(c) : rsmCls.delete(c)); }
+    else if (e.target.dataset.c != null) { const c = list[+e.target.dataset.c]; e.target.checked ? rsmCls.add(c) : rsmCls.delete(c); }
+    rsmRenderCls(); rsmRender();
+  };
+}
+function rsmRow(cls, docs){
+  const total = students.filter(s => s.class === cls).length;
+  const ex = $('rsmE').value, rt = [...new Set(exs.filter(e => e.exam === ex && e.class === cls).map(e => e.subject).filter(Boolean))];
+  const subs = rt.length ? rt : [...new Set(sbs.filter(b => b.class === cls).map(b => b.name).filter(Boolean))];
+  const done = {};
+  docs.filter(d => d.class === cls).forEach(d => {
+    const n = Object.values(d.marks || {}).filter(m => m && (m.a != null || m.b != null || m.c != null)).length;
+    if (n > 0) done[d.subject] = n;
+  });
+  Object.keys(done).forEach(x => { if (!subs.includes(x)) subs.push(x); });
+  if (!subs.length) return {total, ok: [], no: []};
+  subs.sort((a, b) => a.localeCompare(b, 'bn'));
+  return {total, ok: subs.filter(x => done[x]).map(x => ({s: x, n: done[x]})), no: subs.filter(x => !done[x])};
+}
+function rsmTable(){
+  if (!$('rsmE').value || !rsmDocs) return '';
+  const ul = a => a.length ? '<ul>' + a.map(x => '<li>' + x + '</li>').join('') + '</ul>' : '—';
+  let h = '';
+  ALL_CLASSES.forEach(cls => {
+    if (!rsmCls.has(cls)) return;
+    const r = rsmRow(cls, rsmDocs); if (!r) return;
+    h += `<tr><td class="c">${esc(cls)}</td><td class="ok">${ul(r.ok.map(o => esc(o.s) + (r.total ? ' (' + bn(o.n) + '/' + bn(r.total) + ')' : '')))}</td><td class="no">${ul(r.no.map(esc))}</td></tr>`;
+  });
+  if (!h) return '';
+  return '<table class="rsm"><thead><tr><th>শ্রেণি</th><th class="ok">ফলাফল জমা হয়েছে</th><th class="no">ফলাফল জমা হয়নি</th></tr></thead><tbody>' + h + '</tbody></table>';
+}
+function rsmRender(){
+  rsmRenderCls();
+  if (!$('rsmE').value) { $('rsmT').innerHTML = '<div class="mu">আগে পরীক্ষার নাম বেছে নিন।</div>'; return; }
+  if (!rsmDocs) { $('rsmT').innerHTML = '<div class="mu">লোড হচ্ছে...</div>'; return; }
+  $('rsmT').innerHTML = rsmTable() || '<div class="mu">' + (rsmCls.size ? 'কোনো বিষয় পাওয়া যায়নি।' : 'ওপর থেকে এক বা একাধিক শ্রেণি বেছে নিন।') + '</div>';
+}
+function rsmPrint(){
+  const tbl = rsmTable();
+  if (!tbl) return showMsg('আগে পরীক্ষার নাম বেছে নিন');
+  const exam = $('rsmE').value;
+  rsPrintClean();
+  const host = document.createElement('div'); host.id = 'rsPrintHost';
+  host.innerHTML = '<style>'
+    + '#rsPrintHost{font-family:"Noto Sans Bengali","Kalpurush","SolaimanLipi","Nirmala UI","Vrinda",system-ui,sans-serif;color:#111;background:#fff;-webkit-print-color-adjust:exact;print-color-adjust:exact}'
+    + '#rsPrintHost h1{margin:0;text-align:center;font-size:20px}#rsPrintHost h2{margin:4px 0 12px;text-align:center;font-size:15px;font-weight:600}'
+    + '#rsPrintHost table{width:100%;border-collapse:collapse;font-size:13px}#rsPrintHost tr{break-inside:avoid}#rsPrintHost thead{display:table-header-group}'
+    + '#rsPrintHost th,#rsPrintHost td{border:1px solid #000;padding:4px 6px;text-align:left;vertical-align:top;line-height:1.5}'
+    + '#rsPrintHost th{background:#fff}#rsPrintHost .c{font-weight:700;white-space:nowrap}'
+    + '#rsPrintHost ul{margin:0;padding-left:18px;list-style:disc}#rsPrintHost li{margin:0}'
+    + '#rsPrintHost tbody tr:nth-child(odd) td{background:#f0f9f3}#rsPrintHost tbody tr:nth-child(even) td{background:#dcf0e3}#rsPrintHost th{background:#c4e4d0}#rsPrintHost .ttl{background:#0f7a4a;color:#fff;padding:8px 10px;margin-bottom:10px}#rsPrintHost .ttl h1,#rsPrintHost .ttl h2{color:#fff;margin:0}#rsPrintHost .ttl h2{margin-top:3px}#rsPrintHost td.ok,#rsPrintHost th.ok{color:#0a7a34}#rsPrintHost td.no,#rsPrintHost th.no{color:#c4161c}'
+    + '</style><div class="ttl"><h1>চাটপাড়া ফাযিল (ডিগ্রি) মাদ্রাসা</h1><h2>নম্বর জমা সামারি — ' + esc(exam) + '</h2></div>' + tbl;
+  const pg = document.createElement('style'); pg.id = 'rsPrintPage';
+  pg.textContent = '@page{size:A4 portrait;margin:8mm}';
+  document.head.appendChild(pg);
+  document.body.appendChild(host);
+  // প্রিন্ট/PDF ফাইলের নাম ব্রাউজার পেজের টাইটেল থেকে নেয়
+  const oldT = document.title; document.title = exam.replace(/[\/:*?"<>|\\]+/g, '-') + '_সামারি';
+  const restore = () => { document.title = oldT; window.removeEventListener('afterprint', restore); };
+  window.addEventListener('afterprint', restore);
+  document.documentElement.classList.add('rs-printing');
+  setTimeout(() => {
+    if (window.AndroidPrint && typeof window.AndroidPrint.print === 'function') window.AndroidPrint.print(); else window.print();
+    setTimeout(() => document.addEventListener('pointerdown', rsPrintClean, {once: true, capture: true}), 1500);
+  }, 150);
+}
 //এক্সেল থেকে লোড
   
 // ===== বিষয়ভিত্তিক: Excel থেকে নম্বরের ঘরে লোড =====
