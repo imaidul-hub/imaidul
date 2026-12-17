@@ -984,7 +984,7 @@ function render() {
     body += `<tr class="${st.status}"><td class="s1">${bn(st.roll)}</td><td class="s2">${st.name ? esc(st.name) : '—'}</td>`;
     for (const s of subs) {
       const e = st.ev.get(s);
-      if (s.cfg.optional && !e.hasAny) { body += '<td class="sc">—</td>'.repeat(s.plan.length + 1); continue; }
+      if (!e.hasAny && !e.present) { body += '<td class="sc">—</td>'.repeat(s.plan.length + 1); continue; }
       body += e.cells.map(v => `<td class="sc">${v == null ? '—' : bn(v)}</td>`).join('');
       const zero = st.status === 'fail' && !s.cfg.optional && e.gp === 0;
       body += `<td class="sc gp${zero ? ' z' : ''}">${e.gp == null ? '—' : fmtGp(e.gp)}</td>`;
@@ -1081,7 +1081,7 @@ function applyView() {
   const v = $('view').value, stu = v.startsWith('student'), adm = v === 'admit', trn = v === 'transcript';
   $('report').style.display = (stu || adm || trn) ? 'none' : 'block';
   $('trans').style.display = trn ? 'block' : 'none';
-  $('dl').style.display = trn ? 'none' : '';
+  $('dl').style.display = '';
   $('trBox').style.display = (trn && LAYOUT) ? 'block' : 'none';
   $('tcolBox').style.display = trn ? 'inline-flex' : 'none';
   $('students').style.display = stu ? 'block' : 'none';
@@ -1378,9 +1378,17 @@ function stageClear() {
   st.innerHTML = ''; return st;
 }
 const toast = t => { const e = $('toast'); e.textContent = t || ''; e.style.display = t ? 'block' : 'none'; };
-const snap = (el, sc) => html2canvas(el, { scale: sc, backgroundColor: '#fff', useCORS: true, logging: false,
+const snap0 = (el, sc) => html2canvas(el, { scale: sc, backgroundColor: '#fff', useCORS: true, logging: false,
   windowWidth: Math.max(document.documentElement.clientWidth, el.scrollWidth + 60), windowHeight: Math.max(window.innerHeight, el.scrollHeight + 60),
   width: el.scrollWidth, height: el.scrollHeight, x: 0, y: 0, scrollX: 0, scrollY: 0 });
+let DL_BW = false;   // শুধু ডাউনলোডের সময় সাদা-কালো
+const snap = async (el, sc) => {
+  const cv = await snap0(el, sc);
+  if (DL_BW) { const x = cv.getContext('2d'), im = x.getImageData(0, 0, cv.width, cv.height), d = im.data;
+    for (let i = 0; i < d.length; i += 4) { const g = (d[i] * 299 + d[i + 1] * 587 + d[i + 2] * 114) / 1000 | 0; d[i] = d[i + 1] = d[i + 2] = g; }
+    x.putImageData(im, 0, 0); }
+  return cv;
+};
 const nextFrame = () => new Promise(r => requestAnimationFrame(() => setTimeout(r, 0)));
 const fname = suffix => (($('exam').textContent || 'ফলাফল').trim().replace(/[\\/:*?"<>|\s]+/g, '_') || 'result') + '_' + suffix + '.pdf';
 
@@ -1486,17 +1494,40 @@ async function runDl(fn) {
   catch (e) { console.error(e); toast(''); $('err').textContent = 'ডাউনলোড ব্যর্থ: ' + (e.message || e); }
   btn.disabled = false; btn.textContent = old;
 }
-$('dl').addEventListener('click', () => {
+function askColor() {
+  return new Promise(res => {
+    const o = document.createElement('div'); o.id = 'colPop'; o.className = 'no-print';
+    o.style.cssText = 'position:fixed;inset:0;z-index:100002;background:rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center;padding:12px';
+    const bs = 'width:100%;padding:11px;cursor:pointer;margin-bottom:8px';
+    o.innerHTML = '<div style="background:#fff;color:#111;border-radius:14px;padding:16px;width:min(300px,100%);box-sizing:border-box;box-shadow:0 10px 30px rgba(0,0,0,.35);text-align:center">'
+      + '<div style="font-weight:700;margin-bottom:12px">কোন ভার্সনে ডাউনলোড করবেন?</div>'
+      + '<button type="button" id="colBW" class="primary" style="' + bs + '">⬛ সাদা-কালো</button>'
+      + '<button type="button" id="colCL" class="primary" style="' + bs + '">🎨 রঙিন</button>'
+      + '<button type="button" id="colX" style="width:100%;padding:10px;cursor:pointer">বাতিল</button></div>';
+    document.documentElement.appendChild(o);
+    const done = v => { o.remove(); res(v); };
+    o.addEventListener('click', e => { if (e.target === o) done(null); });
+    o.querySelector('#colBW').addEventListener('click', () => done('bw'));
+    o.querySelector('#colCL').addEventListener('click', () => done('col'));
+    o.querySelector('#colX').addEventListener('click', () => done(null));
+  });
+}
+$('dl').addEventListener('click', async () => {
   if (!GRID) return;
-  render();
   const v = $('view').value;
-  runDl(async () => {
+  const c = await askColor();
+  if (!c) return;
+  if (v === 'transcript') $('tcol').checked = (c === 'col');
+  DL_BW = (c === 'bw') && v !== 'transcript';
+  render();
+  await runDl(async () => {
     if (v === 'table') return pdfTable(fname('মেধা_তালিকা'));
     if (v === 'transcript') return pdfCards([...$('trans').querySelectorAll('.tr')], { w: 1100, per: 2, fit: true, name: fname('ট্রান্সক্রিপ্ট') });
     if (v === 'student1') return pdfCards([...$('students').querySelectorAll('.stu')], { w: 800, per: 1, name: fname('মার্কশীট') });
     if (v === 'student') return pdfCards([...$('students').querySelectorAll('.stu')], { w: 760, per: 2, name: fname('মার্কশীট') });
     if (v === 'admit') return pdfCards([...$('admit').querySelectorAll('.adm')], { w: 780, per: +$('aper').value || 2, name: fname('এডমিট_কার্ড') });
   });
+  DL_BW = false;
 });
 // ট্রান্সক্রিপ্ট প্রিভিউ: ডিভাইসের প্রস্থে ফিট (শুধু স্ক্রিনে; প্রিন্ট/PDF আগের মতোই)
 function fitTr(){
