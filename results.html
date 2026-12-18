@@ -768,6 +768,8 @@ function evalSubject(grid, s, r, grp) {
   let total = P.reduce((a, p) => a + n0(p.tot), 0), hasAny = P.some(p => p.tot != null);
   if (P.every(p => p.tot == null) && s.totalCol) { const v = num(grid[cl(s.totalCol) + r]); if (v != null) { total = v; hasAny = true; } }
   const present = P.some(p => p.any) || total > 0;
+  // একাধিক পত্র থাকলে: ডাটাসহ কোনো পত্র ফাঁকা (অনুপস্থিত) হলে paperMiss = true
+  const paperMiss = s.papers.length > 1 && P.some((p, pi) => (s.papers[pi].parts.some(x => x.has) || s.papers[pi].totalCol) && !(p.any || n0(p.tot) > 0));
   let ok = true;
   // পাসের নিয়ম: 'total' = শুধু মোট নম্বরের ৩৩%; 'sep' = MCQ/CQ/ব্যবহারিক আলাদা আলাদা ন্যূনতম (ফাঁকা থাকলে ঐ অংশের পূর্ণমানের ৩৩%)
   // ৬–৮ শ্রেণিতে অ্যাডমিন নিজে নিয়ম না বদলালে অংশভিত্তিক ন্যূনতম ধরা হয় না
@@ -783,7 +785,7 @@ function evalSubject(grid, s, r, grp) {
   const cells = s.plan.map(it => it.t === 'part' ? P[it.pi].vals[it.qi] : it.t === 'ptot' ? n0(P[it.pi].tot) : total);
   const kinds = { mcq:null, cq:null, prac:null }, pk = s.papers.map(() => ({ mcq:null, cq:null, prac:null }));
   s.papers.forEach((p, pi) => p.parts.forEach((x, qi) => { const v = P[pi].vals[qi]; if (v != null && x.kind in kinds) { kinds[x.kind] = n0(kinds[x.kind]) + v; pk[pi][x.kind] = n0(pk[pi][x.kind]) + v; } }));
-  return { cells, total, gp, present, hasAny, kinds, pk, papers: P.map(p => p.tot) };
+  return { cells, total, gp, present, paperMiss, hasAny, kinds, pk, papers: P.map(p => p.tot) };
 }
 
 function effSubjects(L, merge) {
@@ -810,7 +812,7 @@ function compute(grid, L, opts) {
     const ev = new Map();
     [...reg, ...opt].forEach(s => ev.set(s, evalSubject(grid, s, r, opts.grp)));
     const present = reg.some(s => ev.get(s).present);
-    const missed = present && reg.some(s => !ev.get(s).present);   // কোনো আবশ্যিক বিষয়ের পরীক্ষা মিস করলে শুধু 'অনুপস্থিত'
+    const missed = present && reg.some(s => !ev.get(s).present || ev.get(s).paperMiss);   // কোনো আবশ্যিক বিষয়ের পরীক্ষা মিস করলে শুধু 'অনুপস্থিত'
     const failNames = present && !missed ? reg.filter(s => ev.get(s).gp === 0).map(s => s.name) : [];
     const pass = present && !missed && failNames.length === 0 && reg.length > 0;
     const total = reg.reduce((a, s) => a + ev.get(s).total, 0) + (opts.optTotal ? opt.reduce((a, s) => a + ev.get(s).total, 0) : 0);
