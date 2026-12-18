@@ -131,6 +131,7 @@ body.sl-leave{opacity:0;transition:opacity .18s ease}
       <button id="b1" class="on" onclick="tab(1)">🏠 ড্যাশবোর্ড</button>
       <button id="b2" onclick="tab(2)">👨‍🏫 শিক্ষক</button>
       <button id="b3" onclick="tab(3)">🗓️ রুটিন</button>
+      <button id="b14" onclick="tab(14)">⏰ ক্লাস টাইম</button>
       <button id="b4" onclick="tab(4)">🔁 প্রক্সি</button>
       <button id="b5" onclick="tab(5)">🎓 ছাত্র</button>
       <button id="b6" onclick="tab(6)">📝 পরীক্ষা রুটিন</button>
@@ -155,6 +156,7 @@ body.sl-leave{opacity:0;transition:opacity .18s ease}
       <a class="m" href="#" onclick="tab(5);return false"><i>🎓</i>ছাত্র/ছাত্রী</a>
       <a class="m" href="#" onclick="tab(2);return false"><i>👨‍🏫</i>শিক্ষক</a>
       <a class="m" href="#" onclick="tab(3);return false"><i>🗓️</i>রুটিন</a>
+      <a class="m" href="#" onclick="tab(14);return false"><i>⏰</i>ক্লাস টাইম</a>
       <a class="m" href="#" onclick="tab(4);return false"><i>🔁</i>প্রক্সি</a>
       <a class="m" href="#" onclick="tab(6);return false"><i>📝</i>পরীক্ষা রুটিন</a>
       <a class="m" href="#" onclick="tab(7);return false"><i>📚</i>বিষয়</a>
@@ -262,9 +264,10 @@ body.sl-leave{opacity:0;transition:opacity .18s ease}
         <div class="mu">বার (একাধিক বেছে নিন)</div>
         <div id="rd" class="dchips"></div>
         <div style="display:flex;gap:14px;margin-bottom:4px"><button type="button" class="ed" onclick="setDays([6,0,1,2,3,4])">শনি–বৃহস্পতি</button><button type="button" class="ed" onclick="setDays([])">সব মুছুন</button></div>
-        <input id="rp" type="number" min="1" placeholder="পিরিয়ড নং">
+        <select id="rp"><option value="">-- পিরিয়ড বেছে নিন --</option></select>
         <div class="row2"><input id="rs" type="time"><input id="re" type="time"></div>
-        <div class="row2"><select id="rc"></select><input id="rj" placeholder="বিষয়"></div>
+        <div class="row2"><select id="rc"></select><select id="rj"><option value="">-- আগে শ্রেণি বেছে নিন --</option></select></div>
+        <input id="rjo" class="hide" placeholder="বিষয়ের নাম লিখুন">
         <input id="rr" placeholder="রুম (ঐচ্ছিক)">
         <button id="rbtn" class="act" onclick="saveRoutine()">রুটিন সংরক্ষণ</button>
         <button id="rcan" class="act sec hide" onclick="cancelR()">বাতিল</button>
@@ -362,6 +365,21 @@ body.sl-leave{opacity:0;transition:opacity .18s ease}
       <select id="xfe"></select>
       <select id="xfc"></select>
       <div class="card" id="xlist"><div class="mu">লোড হচ্ছে...</div></div>
+    </div>
+
+    <!-- ক্লাস টাইম -->
+    <div id="p14" class="hide">
+      <div class="card">
+        <h3 id="ptH" style="margin-top:0">ক্লাস টাইম যোগ করুন</h3>
+        <div class="mu">পিরিয়ড</div>
+        <select id="ptp"></select>
+        <div class="row2"><div><div class="mu">শুরুর সময়</div><input id="pts_" type="time"></div><div><div class="mu">শেষের সময়</div><input id="pte_" type="time"></div></div>
+        <button id="ptBtn" class="act" onclick="savePT()">সংরক্ষণ</button>
+        <button id="ptCan" class="act sec hide" onclick="cancelPT()">বাতিল</button>
+        <div class="mu">এখানে যোগ করা পিরিয়ড ও সময় "🗓️ রুটিন" ট্যাবের পিরিয়ড ড্রপডাউনে আসবে এবং বাছলে শুরু-শেষের সময় নিজে থেকেই বসবে। একই পিরিয়ড আবার সংরক্ষণ করলে আগেরটি আপডেট হবে।</div>
+      </div>
+      <h2>ক্লাস টাইমের তালিকা <span id="ptCnt" class="mu"></span></h2>
+      <div class="card" id="ptList"><div class="mu">লোড হচ্ছে...</div></div>
     </div>
 
     <!-- বিষয় -->
@@ -748,7 +766,7 @@ $('rt').onchange = () => { $('lt').value = $('rt').value; loadRoutines(); };
 const fmt = t => { if (!t) return ''; let [h,m] = t.split(':').map(Number); const ap = h>=12?'PM':'AM'; h = h%12||12; return bn(h+':'+String(m).padStart(2,'0'))+' '+ap; };
 
 function tab(n){ $('backBar').classList.toggle('hide', n === 1); window.scrollTo(0, 0);
-  [1,2,3,4,5,6,7,8,9,10,11,12,13].forEach(i => { $('p'+i).classList.toggle('hide', i!==n); $('b'+i).classList.toggle('on', i===n); });
+  [1,2,3,4,5,6,7,8,9,10,11,12,13,14].forEach(i => { $('p'+i).classList.toggle('hide', i!==n); $('b'+i).classList.toggle('on', i===n); });
   if (n === 11) apRender();
   if (n === 12) coRender();
   if (n === 13) rmInit();
@@ -763,6 +781,7 @@ function stopData(){
   if (unsubY) { unsubY(); unsubY = null; } yearOf = null; yearPx = [];
   if (unsubX) { unsubX(); unsubX = null; }
   if (unsubB) { unsubB(); unsubB = null; }
+  if (unsubPT) { unsubPT(); unsubPT = null; } pts = [];
   if (unsubD) { unsubD(); unsubD = null; }
   if (unsubH) { unsubH(); unsubH = null; }
   if (unsubAP) { unsubAP(); unsubAP = null; } permsAll = {};
@@ -775,6 +794,7 @@ function startData(){
   startStudents();
   startExams();
   startSubjects();
+  startPeriodTimes();
   startDuties();
   startHolidays();
   startAssessPerms();
@@ -864,11 +884,82 @@ function delTeacher(id){
 }
 
 // --- রুটিন ---
+// --- ক্লাস টাইম (periodTimes কালেকশন: period, start, end) ---
+var pts = [], unsubPT = null, editPT = null;
+const ORD_BN = {1:'১ম',2:'২য়',3:'৩য়',4:'৪র্থ',5:'৫ম',6:'৬ষ্ঠ',7:'৭ম',8:'৮ম',9:'৯ম',10:'১০ম',11:'১১তম',12:'১২তম'};
+const perLab = n => (ORD_BN[n] || bn(n) + 'তম') + ' পিরিয়ড';
+const perTime = p => p.start ? fmt(p.start) + (p.end ? ' – ' + fmt(p.end) : '') : '';
+$('ptp').innerHTML = Object.keys(ORD_BN).map(n => `<option value="${n}">${perLab(+n)}</option>`).join('');
+function startPeriodTimes(){
+  unsubPT = db.collection('periodTimes').onSnapshot(s => {
+    pts = s.docs.map(d => ({id: d.id, ...d.data()})).filter(x => +x.period > 0).sort((a, b) => a.period - b.period);
+    renderPT(); fillRp();
+  }, fail);
+}
+function renderPT(){
+  $('ptCnt').textContent = '(' + bn(pts.length) + 'টি)';
+  $('ptList').innerHTML = pts.length ? pts.map(p => `<div class="row"><div><b>${perLab(+p.period)}</b><div class="mu">${perTime(p)}</div></div>
+    <div style="white-space:nowrap"><button class="ed" onclick="editPeriodTime('${p.id}')">✏️</button><button class="del" onclick="delPeriodTime('${p.id}')">✕</button></div></div>`).join('')
+    : '<div class="mu">কোনো ক্লাস টাইম যোগ করা হয়নি</div>';
+}
+function savePT(){
+  if (busy) return showMsg('সেভ হচ্ছে, একটু অপেক্ষা করুন...');
+  const period = +$('ptp').value, start = $('pts_').value, end = $('pte_').value;
+  if (!period || !start || !end) return showMsg('পিরিয়ড, শুরুর সময় ও শেষের সময় দিন');
+  if (end <= start) return showMsg('শেষের সময় শুরুর সময়ের পরে হতে হবে');
+  if (pts.some(p => p.id !== editPT && p.period === period) && !editPT && !confirm(perLab(period) + ' আগে থেকেই আছে। নতুন সময় দিয়ে আপডেট করবেন?')) return;
+  const id = 'p' + period;
+  const run = () => { const b = db.batch(); if (editPT && editPT !== id) b.delete(db.collection('periodTimes').doc(editPT)); b.set(db.collection('periodTimes').doc(id), {period, start, end}); return b.commit(); };
+  guard(run()).then(() => { cancelPT(); showMsg('✅ ' + perLab(period) + ' সংরক্ষিত হয়েছে', 'ok'); }).catch(fail);
+}
+function editPeriodTime(id){
+  const p = pts.find(x => x.id === id); if (!p) return;
+  editPT = id; $('ptp').value = p.period; $('pts_').value = p.start || ''; $('pte_').value = p.end || '';
+  $('ptH').textContent = '✏️ ক্লাস টাইম এডিট'; $('ptBtn').textContent = '✅ আপডেট করুন'; $('ptCan').classList.remove('hide');
+  $('ptp').scrollIntoView({behavior: 'smooth', block: 'center'});
+}
+function cancelPT(){
+  editPT = null; $('ptp').selectedIndex = Math.min($('ptp').options.length - 1, pts.length ? Math.max(...pts.map(x => x.period)) : 0); $('pts_').value = $('pte_').value = '';
+  $('ptH').textContent = 'ক্লাস টাইম যোগ করুন'; $('ptBtn').textContent = 'সংরক্ষণ'; $('ptCan').classList.add('hide');
+}
+function delPeriodTime(id){
+  const p = pts.find(x => x.id === id);
+  if (confirm((p ? perLab(+p.period) : 'এই পিরিয়ড') + ' মুছবেন? (আগের রুটিনের তথ্য অপরিবর্তিত থাকবে)')) db.collection('periodTimes').doc(id).delete().then(() => { if (editPT === id) cancelPT(); }).catch(fail);
+}
+// রুটিন ফর্মের পিরিয়ড ড্রপডাউন
+function fillRp(extra){
+  const sel = $('rp'), cur = sel.value, list = pts.map(p => ({n: +p.period, t: perLab(+p.period) + (perTime(p) ? ' (' + perTime(p) + ')' : '')}));
+  if (extra && !list.some(x => x.n === +extra)) { list.push({n: +extra, t: perLab(+extra)}); list.sort((a, b) => a.n - b.n); }   // এডিটের সময় তালিকায় না থাকা পুরনো পিরিয়ডও দেখাবে
+  sel.innerHTML = `<option value="">${list.length ? '-- পিরিয়ড বেছে নিন --' : 'আগে "⏰ ক্লাস টাইম" ট্যাবে পিরিয়ড যোগ করুন'}</option>` + list.map(x => `<option value="${x.n}">${esc(x.t)}</option>`).join('');
+  const want = extra || cur; sel.value = list.some(x => x.n === +want) ? String(+want) : '';
+}
+function onPeriod(){
+  const p = pts.find(x => String(x.period) === $('rp').value);
+  if (p) { $('rs').value = p.start || ''; $('re').value = p.end || ''; }
+}
+$('rp').addEventListener('change', onPeriod);
+// --- রুটিনে শ্রেণি অনুযায়ী বিষয়ের ড্রপডাউন (subjects কালেকশন থেকে) ---
+const RJ_OTHER = '__other__';
+function rjOther(){ const o = $('rj').value === RJ_OTHER; $('rjo').classList.toggle('hide', !o); if (!o) $('rjo').value = ''; }
+function rjVal(){ return ($('rj').value === RJ_OTHER ? $('rjo').value : $('rj').value).trim(); }
+function fillRj(extra){
+  const cls = $('rc').value, sel = $('rj'), cur = sel.value;
+  const names = [...new Set((typeof sbs !== 'undefined' ? sbs : []).filter(b => b.class === cls).map(b => b.name).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'bn'));
+  if (extra && extra !== RJ_OTHER && !names.includes(extra)) names.push(extra);   // এডিটের সময় পুরনো বিষয় তালিকায় না থাকলেও দেখাবে
+  sel.innerHTML = '<option value="">' + (cls ? (names.length ? '-- বিষয় বেছে নিন --' : 'এই শ্রেণিতে কোনো বিষয় নেই') : '-- আগে শ্রেণি বেছে নিন --') + '</option>'
+    + names.map(n => `<option value="${esc(n)}">${esc(n)}</option>`).join('')
+    + (cls ? `<option value="${RJ_OTHER}">✍️ অন্য বিষয় (নিজে লিখুন)</option>` : '');
+  const want = extra || cur;
+  sel.value = (want === RJ_OTHER || names.includes(want)) ? want : '';
+  rjOther();
+}
+$('rc').addEventListener('change', () => fillRj());
+$('rj').addEventListener('change', rjOther);
 function saveRoutine(){
   if (busy) return showMsg('সেভ হচ্ছে, একটু অপেক্ষা করুন...');
   const days = selDays();
   const base = {teacherId:$('rt').value, period:+$('rp').value, start:$('rs').value, end:$('re').value,
-    class:$('rc').value.trim(), subject:$('rj').value.trim(), room:$('rr').value.trim()};
+    class:$('rc').value.trim(), subject:rjVal(), room:$('rr').value.trim()};
   if (!base.teacherId || !base.period || !base.class || !base.subject) return showMsg('শিক্ষক, পিরিয়ড, শ্রেণি ও বিষয় দিন');
   if (!days.length) return showMsg('কমপক্ষে একটি বার বেছে নিন');
   if (editR && days.length > 1) return showMsg('এডিটের সময় একটি বারই বেছে নিন। একাধিক বারে যোগ করতে নতুন করে যোগ করুন।');
@@ -885,18 +976,18 @@ function saveRoutine(){
     $('lt').value = base.teacherId; loadRoutines();
     notifyT(base.teacherId, wasEdit ? '🗓️ রুটিন আপডেট হয়েছে' : '🗓️ নতুন রুটিন যোগ হয়েছে', bn(base.period) + 'ম পিরিয়ড • ' + base.class + ' (' + base.subject + ')' + (wasEdit ? '' : ' — ' + days.map(dy => DAYS[dy]).join(', ')));
     cancelR(); showMsg('✅ ' + (wasEdit ? 'সংরক্ষিত হয়েছে' : bn(days.length) + 'টি বারে রুটিন যোগ হয়েছে'), 'ok');
-    if (!wasEdit) { $('rt').value = base.teacherId; setDays(days); $('rp').value = base.period + 1; }
+    if (!wasEdit) { $('rt').value = base.teacherId; setDays(days); $('rp').value = base.period + 1; onPeriod(); }
   }).catch(fail);
 }
 function editRoutine(id){
   const r = rts.find(x => x.id === id); if (!r) return;
-  editR = id; $('rt').value = r.teacherId; setDays([r.day]); $('rp').value = r.period;
-  $('rs').value = r.start||''; $('re').value = r.end||''; setCls('rc', r.class); $('rj').value = r.subject||''; $('rr').value = r.room||'';
+  editR = id; $('rt').value = r.teacherId; setDays([r.day]); fillRp(r.period);
+  $('rs').value = r.start||''; $('re').value = r.end||''; setCls('rc', r.class); fillRj(r.subject||''); $('rr').value = r.room||'';
   $('rh').textContent = '✏️ রুটিন এডিট'; $('rbtn').textContent = '✅ আপডেট করুন'; $('rcan').classList.remove('hide');
   $('rt').scrollIntoView({behavior:'smooth', block:'center'});
 }
 function cancelR(){
-  editR = null; $('rp').value = $('rs').value = $('re').value = $('rc').value = $('rj').value = $('rr').value = '';
+  editR = null; $('rp').value = $('rs').value = $('re').value = $('rc').value = $('rr').value = ''; $('rj').value = ''; fillRj();
   $('rh').textContent = 'রুটিন যোগ করুন'; $('rbtn').textContent = 'রুটিন সংরক্ষণ'; $('rcan').classList.add('hide');
 }
 function delRoutine(id){ if (confirm('রুটিনটি মুছবেন?')) db.collection('routines').doc(id).delete(); }
@@ -1323,6 +1414,7 @@ function startSubjects(){
     sbs = s.docs.map(d => ({id: d.id, ...d.data()}));
     renderSubjects();
     renderXBulk();
+    fillRj();
   }, fail);
 }
 function renderSubjects(){

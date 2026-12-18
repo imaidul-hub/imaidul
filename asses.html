@@ -305,7 +305,7 @@ async function save(){
 }
 
 // ===== সাময়িকী পরীক্ষা: অ্যাডমিনের "ফলাফল ইনপুট"-এর একই resultMarks কালেকশনে সেভ হয় =====
-var tmReady = false, tmSubs = [], tmExams = [], tmStu = [], tmVals = {}, tmTok = 0, tmNew = true;
+var tmReady = false, tmSubs = [], tmRts = null, tmExams = [], tmStu = [], tmVals = {}, tmTok = 0, tmNew = true;
 var tmDirty = new Set(), tmDirtyMeta = false, tmTimer = null, tmJob = null;
 
 const nfc = v => String(v == null ? '' : v).normalize('NFC').trim();
@@ -331,6 +331,8 @@ async function tmInit(){
   try {
     const [sb, er, ep] = await Promise.all(['subjects', 'examRoutines', 'examPeriods'].map(n => db.collection(n).get()));
     tmSubs = sb.docs.map(d => d.data());
+    tmRts = null;
+    if (!isAdmin && me) { try { tmRts = (await db.collection('routines').where('teacherId', '==', me.id).get()).docs.map(d => d.data()); } catch (e) { console.error(e); } }
     tmExams = [...new Set([...er.docs.map(d => d.data().exam), ...ep.docs.map(d => d.data().name)].filter(Boolean))].sort((a, b) => a.localeCompare(b, 'bn'));
     $('tmE').innerHTML = opts(tmExams, '-- পরীক্ষার নাম বেছে নিন --');
     $('tmC').innerHTML = opts(classList(), '-- শ্রেণি বেছে নিন --');
@@ -339,15 +341,17 @@ async function tmInit(){
   } catch (e) { tmReady = false; tmStatus('লোড করা যায়নি: ' + (e.code || e.message), 'var(--er)'); }
 }
 
-// শিক্ষক শুধু নিজের পারমিশন পাওয়া বিষয় দেখবেন; "বাংলা" পারমিশনে বাংলা ১ম ও ২য় পত্র দুটোই আসবে
+// শিক্ষক: ঐ শ্রেণিতে রুটিনে যে বিষয়গুলো পড়ান সেগুলো আসে (সাথে অ্যাডমিনের দেওয়া পারমিশনের বিষয়ও); "বাংলা" হলে বাংলা ১ম ও ২য় পত্র দুটোই আসবে
 function tmSubjects(c){
   const all = [...new Set(tmSubs.filter(x => x.class === c && x.name).map(x => x.name))];
-  let list = all;
-  if (!isAdmin) {
-    const mine = myPerms.filter(x => x.c === c).map(x => nfc(x.s));
-    list = all.filter(n => mine.includes(nfc(n)) || mine.includes(baseSub(n)));
-  }
-  return list.sort((a, b) => a.localeCompare(b, 'bn'));
+  if (isAdmin) return all.sort((a, b) => a.localeCompare(b, 'bn'));
+  const mine = new Set(myPerms.filter(x => x.c === c).map(x => nfc(x.s)));
+  const out = new Set(all.filter(n => mine.has(nfc(n)) || mine.has(baseSub(n))));
+  (tmRts || []).filter(r => nfc(r.class) === nfc(c) && nfc(r.subject)).forEach(r => {
+    const rs = nfc(r.subject), m = all.filter(n => nfc(n) === rs || baseSub(n) === baseSub(rs));
+    if (m.length) m.forEach(n => out.add(n)); else out.add(rs);
+  });
+  return [...out].sort((a, b) => a.localeCompare(b, 'bn'));
 }
 function tmFillSub(){
   const c = $('tmC').value, list = c ? tmSubjects(c) : [];
