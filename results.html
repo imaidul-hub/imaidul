@@ -1373,10 +1373,8 @@ $('print').addEventListener('click', async () => {
   if (!c) return;
   const v = $('view').value, root = document.documentElement;
   if (v === 'transcript') $('tcol').checked = (c === 'col');
+  /* ক্লাসটি সরানো হয় না: প্রিন্ট প্রিভিউতে পেজ সাইজ বদলালে ব্রাউজার আবার beforeprint/afterprint চালায়, তখন সরালে রঙ ফিরে আসত। স্ক্রিনে এর কোনো প্রভাব নেই (শুধু @media print)। পরের প্রিন্টে আবার নতুন করে বসে। */
   root.classList.toggle('print-bw', c === 'bw');
-  const clear = () => root.classList.remove('print-bw');
-  window.addEventListener('afterprint', clear, { once: true });
-  if (window.AndroidPrint) setTimeout(clear, 60000);
   if (GRID) renderAdmit();
   if (GRID) render(); if (GRID) renderStudents(window.__results, [...window.__results.reg, ...window.__results.opt]);
   setTimeout(doPrint, 50); });
