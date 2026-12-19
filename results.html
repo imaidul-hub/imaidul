@@ -1368,6 +1368,9 @@ $('trBox').addEventListener('input', e => {
   GRID && render();
 });
 function doPrint(){ try { fitPrintTr(); } catch (e) {} if (window.AndroidPrint && typeof AndroidPrint.print === 'function') AndroidPrint.print(); else window.print(); }
+let PRINT_TITLE = '', ORIG_TITLE = document.title;
+window.addEventListener('beforeprint', () => { if (PRINT_TITLE) document.title = PRINT_TITLE; });
+window.addEventListener('afterprint', () => { document.title = ORIG_TITLE; });
 $('print').addEventListener('click', async () => {
   const c = await askColor('কোন ভার্সনে প্রিন্ট করবেন?');
   if (!c) return;
@@ -1375,6 +1378,9 @@ $('print').addEventListener('click', async () => {
   if (v === 'transcript') $('tcol').checked = (c === 'col');
   /* ক্লাসটি সরানো হয় না: প্রিন্ট প্রিভিউতে পেজ সাইজ বদলালে ব্রাউজার আবার beforeprint/afterprint চালায়, তখন সরালে রঙ ফিরে আসত। স্ক্রিনে এর কোনো প্রভাব নেই (শুধু @media print)। পরের প্রিন্টে আবার নতুন করে বসে। */
   root.classList.toggle('print-bw', c === 'bw');
+  /* প্রিন্ট/PDF সেভের ফাইলের নাম: ডাউনলোডের মতোই (পরীক্ষা_নাম + ভিউ) */
+  const sfx = { table:'মেধা_তালিকা', transcript:'ট্রান্সক্রিপ্ট', student1:'মার্কশীট', student:'মার্কশীট', admit:'এডমিট_কার্ড' }[v];
+  if (sfx) { PRINT_TITLE = fname(sfx).replace(/\.pdf$/, ''); document.title = PRINT_TITLE; }
   if (GRID) renderAdmit();
   if (GRID) render(); if (GRID) renderStudents(window.__results, [...window.__results.reg, ...window.__results.opt]);
   setTimeout(doPrint, 50); });
@@ -1400,7 +1406,11 @@ const snap = async (el, sc) => {
   return cv;
 };
 const nextFrame = () => new Promise(r => requestAnimationFrame(() => setTimeout(r, 0)));
-const fname = suffix => (($('exam').textContent || 'ফলাফল').trim().replace(/[\\/:*?"<>|\s]+/g, '_') || 'result') + '_' + suffix + '.pdf';
+const fname = suffix => {
+  let ex = ($('exam').textContent || 'ফলাফল').trim(); const c = ($('cls') ? $('cls').value : '').trim();
+  if (c && !ex.startsWith(c)) ex = c + ' ' + ex;   // নামের শুরুতে শ্রেণি
+  return (ex.replace(/[\\/:*?"<>|\s]+/g, '_') || 'result') + '_' + suffix + '.pdf';
+};
 
 // html2canvas-এর বাগ: rowspan-ওয়ালা ঘর (গ্রেড/GP/মন্তব্য) প্রথম সারির উচ্চতায় কেটে যায়।
 // তাই ছবি তোলার আগে ওই ঘরগুলো লুকিয়ে একই মাপ-জায়গায় আলাদা এক-সারির ঘর বসিয়ে দেওয়া হয়।
