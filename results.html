@@ -1367,7 +1367,15 @@ $('trBox').addEventListener('input', e => {
   if (e.target.id === 'tlogo' && e.target.files[0]) { const fr = new FileReader(); fr.onload = () => { LOGO = fr.result; render(); }; fr.readAsDataURL(e.target.files[0]); return; }
   GRID && render();
 });
-function doPrint(){ try { fitPrintTr(); } catch (e) {} if (window.AndroidPrint && typeof AndroidPrint.print === 'function') AndroidPrint.print(); else window.print(); }
+function doPrint(){
+  try { fitPrintTr(); } catch (e) {}
+  const A = window.AndroidPrint, nm = (typeof PRINT_TITLE !== 'undefined' && PRINT_TITLE) || document.title;
+  if (A && typeof A.print === 'function') {
+    /* অ্যান্ড্রয়েড অ্যাপ: ফাইলের নাম অ্যাপকে জানানো (অ্যাপে সংশ্লিষ্ট মেথড থাকলে) */
+    try { if (typeof A.printWithName === 'function') return A.printWithName(nm); if (typeof A.setJobName === 'function') A.setJobName(nm); } catch (e) {}
+    A.print();
+  } else window.print();
+}
 let PRINT_TITLE = '', ORIG_TITLE = document.title;
 window.addEventListener('beforeprint', () => { if (PRINT_TITLE) document.title = PRINT_TITLE; });
 window.addEventListener('afterprint', () => { document.title = ORIG_TITLE; });
