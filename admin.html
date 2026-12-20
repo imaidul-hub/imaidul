@@ -1354,6 +1354,11 @@ function saveExam(){
   if (!d.exam || !d.class || !d.subject || !d.date || !d.start) return showMsg('পরীক্ষার নাম, শ্রেণি, বিষয়, তারিখ ও সময় দিন');
   if (d.end && d.end <= d.start) return showMsg('শেষ সময় শুরুর সময়ের পরে হতে হবে');
   if (exs.some(e => e.id !== editX && e.exam === d.exam && e.class === d.class && e.subject === d.subject)) return showMsg('এই পরীক্ষায় ' + d.class + '-এর "' + d.subject + '" বিষয় আগে থেকেই আছে');
+  const origX = editX && exs.find(e => e.id === editX);
+  if (origX && origX.exam && origX.exam !== d.exam && confirm('পরীক্ষার নাম বদলানো হচ্ছে:\n"' + origX.exam + '" → "' + d.exam + '"\n\nOK = সব জায়গায় (সব শ্রেণি/বিষয়ের রুটিন, সময়সীমা, ইনপুট করা নম্বর, ফলাফল) এই নাম বদলাবে\nCancel = শুধু এই রুটিনে বদলাবে')) {
+    const eid = editX;
+    return void runRenameExam(origX.exam, d.exam, () => db.collection('examRoutines').doc(eid).update(d).then(() => cancelX()));
+  }
   if (!confirm(d.class + '-এর "' + d.subject + '" পরীক্ষার রুটিন ' + (editX ? 'আপডেট' : 'সংরক্ষণ') + ' করবেন?')) return;
   const wasEdit = !!editX;
   const p = editX ? db.collection('examRoutines').doc(editX).update(d) : db.collection('examRoutines').add(d);
@@ -1765,7 +1770,7 @@ var eps = [], unsubEP = null;
 function startExamPeriods(){
   unsubEP = db.collection('examPeriods').onSnapshot(sn => {
     eps = sn.docs.map(d => ({id: d.id, ...d.data()})).sort((a, b) => String(b.from || '').localeCompare(String(a.from || '')));
-    $('epL').innerHTML = eps.length ? eps.map(x => `<div class="row"><div><b>${esc(x.name)}</b><div class="mu">${bn(esc(x.from))} থেকে ${bn(esc(x.to))} পর্যন্ত</div></div><button class="del" onclick="epDel('${x.id}')">মুছুন</button></div>`).join('') : '<div class="mu">কোনো সময়সীমা দেওয়া হয়নি</div>';
+    $('epL').innerHTML = eps.length ? eps.map(x => `<div class="row"><div><b>${esc(x.name)}</b><div class="mu">${bn(esc(x.from))} থেকে ${bn(esc(x.to))} পর্যন্ত</div></div><div style="white-space:nowrap"><button class="ed" onclick="epRename('${x.id}')">✏️</button><button class="del" onclick="epDel('${x.id}')">মুছুন</button></div></div>`).join('') : '<div class="mu">কোনো সময়সীমা দেওয়া হয়নি</div>';
   }, fail);
 }
 function epAdd(){
@@ -1775,6 +1780,69 @@ function epAdd(){
   if (!confirm('"' + name + '" পরীক্ষার সময়সীমা সংরক্ষণ করবেন?')) return;
   if (busy) return showMsg('সেভ হচ্ছে, একটু অপেক্ষা করুন...');
   guard(db.collection('examPeriods').add({name, from, to})).then(() => { $('epN').value = $('epF').value = $('epT').value = ''; showMsg('✅ সংরক্ষিত হয়েছে', 'ok'); }).catch(fail);
+}
+/* ===== পরীক্ষার নাম বদল: যেখানে যেখানে নামটি আছে সব জায়গায় আপডেট ===== */
+async function renameExamAll(oldN, newN){
+  oldN = String(oldN || '').trim(); newN = String(newN || '').trim();
+  if (!oldN || !newN) return {msg: 'পরীক্ষার নাম লিখুন'};
+  if (oldN === newN) return {msg: 'নাম আগের মতোই আছে'};
+  const mkMid = (e, c, sb) => [e, c, sb].join('|').replace(/\//g, '-');
+  const [rt, ep, rm, rs] = await Promise.all([
+    db.collection('examRoutines').where('exam', '==', oldN).get(),
+    db.collection('examPeriods').where('name', '==', oldN).get(),
+    db.collection('resultMarks').where('exam', '==', oldN).get(),
+    db.collection('results').get()
+  ]);
+  // নতুন নামে আগে থেকেই একই শ্রেণি+বিষয়ের রুটিন/নম্বর থাকলে মিশে যাবে — তাই থামানো হচ্ছে
+  const newRt = await db.collection('examRoutines').where('exam', '==', newN).get();
+  const keyRt = new Set(newRt.docs.map(d => d.data().class + '|' + d.data().subject));
+  const clashRt = rt.docs.filter(d => keyRt.has(d.data().class + '|' + d.data().subject));
+  if (clashRt.length) return {msg: '❌ "' + newN + '" নামে আগে থেকেই ' + bn(clashRt.length) + 'টি একই শ্রেণি-বিষয়ের রুটিন আছে। অন্য একটি নাম দিন, অথবা আগে সেগুলো মুছুন।'};
+  for (const d of rm.docs) {
+    const x = d.data();
+    if ((await db.collection('resultMarks').doc(mkMid(newN, x.class, x.subject)).get()).exists)
+      return {msg: '❌ "' + newN + '" নামে ' + x.class + ' • ' + x.subject + '-এর নম্বর আগে থেকেই সেভ করা আছে। অন্য নাম দিন।'};
+  }
+  const rep = v => typeof v === 'string' ? v.split(oldN).join(newN) : v;
+  const ops = [];
+  rt.docs.forEach(d => ops.push(b => b.update(d.ref, {exam: newN})));
+  ep.docs.forEach(d => ops.push(b => b.update(d.ref, {name: newN})));
+  rm.docs.forEach(d => { const x = d.data(); ops.push(b => { b.set(db.collection('resultMarks').doc(mkMid(newN, x.class, x.subject)), {...x, exam: newN}); b.delete(d.ref); }); });
+  let nRes = 0;
+  const ym = newN.match(/(?:20|২০)[0-9০-৯]{2}/), etype = /অর্ধ/.test(newN) ? 'অর্ধ বার্ষিক' : /নির্বাচনী/.test(newN) ? 'নির্বাচনী' : 'বার্ষিক';
+  rs.docs.forEach(d => {
+    const x = d.data();
+    if (!(String(x.exam || '').includes(oldN) || String(x.title || '').includes(oldN))) return;
+    const u = {exam: rep(x.exam), title: rep(x.title)};
+    try {
+      const st = x.settings ? JSON.parse(x.settings) : null;
+      if (st) {
+        if (typeof st.exam === 'string') st.exam = rep(st.exam);
+        if (String(d.id).indexOf('input|') === 0) { st.etype = etype; if (ym) st.yr = bn(enDigits(ym[0])); }
+        u.settings = JSON.stringify(st);
+      }
+    } catch (e) {}
+    if (String(d.id).indexOf('input|') === 0 && ym) u.yr = bn(enDigits(ym[0]));
+    nRes++; ops.push(b => b.update(d.ref, u));
+  });
+  for (let i = 0; i < ops.length; i += 200) {
+    const b = db.batch(); ops.slice(i, i + 200).forEach(f => f(b)); await b.commit();
+  }
+  try { if ($('rmE').value === oldN) { rmInit(); $('rmE').value = newN; rmLoad(); } else if (typeof rmInit === 'function') rmInit(); } catch (e) {}
+  return {ok: true, msg: '✅ "' + oldN + '" → "' + newN + '" সব জায়গায় বদলানো হয়েছে (রুটিন ' + bn(rt.size) + 'টি, সময়সীমা ' + bn(ep.size) + 'টি, ইনপুট করা নম্বর ' + bn(rm.size) + 'টি, ফলাফল ' + bn(nRes) + 'টি)।'};
+}
+async function runRenameExam(oldN, newN, after){
+  if (busy) return showMsg('একটু অপেক্ষা করুন...');
+  busy = true; showMsg('⏳ নাম বদলানো হচ্ছে, অপেক্ষা করুন...');
+  try { const r = await renameExamAll(oldN, newN); showMsg(r.msg, r.ok ? 'ok' : 'err'); if (r.ok && after) await after(); return r; }
+  catch (e) { fail(e); } finally { busy = false; }
+}
+function epRename(id){
+  const x = eps.find(v => v.id === id); if (!x) return;
+  const nn = prompt('পরীক্ষার নতুন নাম লিখুন:', x.name || ''); if (nn == null) return;
+  const t = nn.trim(); if (!t || t === x.name) return;
+  if (!confirm('"' + x.name + '" → "' + t + '"\n\nএই নাম পরীক্ষার রুটিন, সময়সীমা, ইনপুট করা নম্বর ও ফলাফল — সব জায়গায় বদলে যাবে। করবেন?')) return;
+  runRenameExam(x.name, t);
 }
 function epDel(id){ if (confirm('এই সময়সীমা মুছবেন?')) db.collection('examPeriods').doc(id).delete().catch(fail); }
 
