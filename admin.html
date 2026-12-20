@@ -1928,6 +1928,156 @@ function rmDelete(){
   guard(db.collection('resultMarks').doc(rmId()).delete()).then(() => { rmExists = false; rmPub = false; $('rmPubChk').checked = false; rmList.forEach(s => rmVals[s.id] = {a: '', b: '', c: ''}); rmRender(); rmPubUi(); $('rmHint').textContent = ''; rmMsg('✅ মুছে ফেলা হয়েছে', 'ok'); }).catch(fail);
 }
   
+/* ===== পাস মার্কের কাছাকাছি (গ্রেসে উত্তীর্ণযোগ্য) তালিকা ===== */
+const npBn = s => String(s).replace(/[0-9]/g, d => '০১২৩৪৫৬৭৮৯'[d]);
+const npN = n => npBn(Math.round(n * 100) / 100);
+const npEsc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function npCompute(win, max){
+  const R = win.__results; if (!R || !R.rows) return null;
+  let grp = ''; try { grp = win.clsGroup(); } catch (e) {}
+  const out = []; let failTotal = 0;
+  R.rows.forEach(st => {
+    if (st.status !== 'fail') return;
+    failTotal++;
+    const items = []; let ok = true, sum = 0;
+    R.reg.forEach(s => {
+      const e = st.ev.get(s); if (!e || e.gp !== 0) return;
+      const c = s.cfg, passT = Math.round(c.full * 33 / 100), parts = []; let sc = 0;
+      if (c.passMode === 'sep' && !(grp === 'mid' && !c.manual)) {
+        [['mcq','MCQ','minMcq','fullMcq'],['cq','CQ','minCq','fullCq'],['prac','ব্যবহারিক','minPrac','fullPrac']].forEach(([k, lab, mk, fk]) => {
+          const mn = c[mk] != null ? c[mk] : (c[fk] ? Math.round(c[fk] * 33 / 100) : null);
+          const got = e.kinds[k] == null ? 0 : e.kinds[k];
+          if (mn != null && got < mn) { parts.push({ lab, short: mn - got }); sc += mn - got; }
+        });
+      }
+      const need = Math.max(sc, Math.max(0, passT - e.total));
+      if (need > max + 1e-9) ok = false;
+      sum += need;
+      items.push({ name: s.name, total: e.total, passT, need, parts });
+    });
+    if (ok && items.length) out.push({ st, items, sum });
+  });
+  out.sort((a, b) => a.sum - b.sum || a.st.roll - b.st.roll);
+  return { rows: out, failTotal, max };
+}
+function npTable(d, idxs){
+  const tc = 'style="padding:4px 6px;border:1px solid #555"';
+  let h = '<table style="width:100%;border-collapse:collapse;white-space:normal;font-size:15px;text-align:center"><thead><tr>'
+    + '<th ' + tc + ' width="40">ক্রম</th><th ' + tc + ' width="56">রোল</th><th style="padding:4px 6px;border:1px solid #555;text-align:left">নাম</th>'
+    + '<th style="padding:4px 6px;border:1px solid #555;text-align:left">অনুত্তীর্ণ বিষয় ও কত নম্বর কম</th><th ' + tc + ' width="70">মোট কম</th></tr></thead><tbody>';
+  (idxs || d.rows.map((x, i) => i)).forEach(i => {
+    const x = d.rows[i];
+    const subj = x.items.map(it => '<div style="margin:1px 0">' + npEsc(it.name) + ': প্রাপ্ত ' + npN(it.total) + ' / পাস ' + npN(it.passT)
+      + ' → <b style="color:#b00020">' + npN(it.need) + ' কম</b>'
+      + (it.parts.length ? ' <span style="color:#555">(' + it.parts.map(p => npEsc(p.lab) + ' ' + npN(p.short) + ' কম').join(', ') + ')</span>' : '') + '</div>').join('');
+    h += '<tr><td ' + tc + '>' + npBn(i + 1) + '</td><td ' + tc + '>' + npBn(x.st.roll) + '</td>'
+      + '<td style="padding:4px 6px;border:1px solid #555;text-align:left;font-weight:600">' + (x.st.name ? npEsc(x.st.name) : '—') + '</td>'
+      + '<td style="padding:4px 6px;border:1px solid #555;text-align:left">' + subj + '</td>'
+      + '<td ' + tc + '><b>' + npN(x.sum) + '</b></td></tr>';
+  });
+  return h + '</tbody></table>';
+}
+function npUpdate(win, doc){
+  const box = doc.getElementById('npBox'); if (!box) return;
+  const rep = doc.getElementById('report');
+  const show = !!(rep && win.getComputedStyle(rep).display !== 'none' && win.__results);
+  box.style.display = show ? '' : 'none';
+  if (!show) return;
+  const mx = Math.max(0.5, parseFloat(doc.getElementById('npMax').value) || 5);
+  const d = npCompute(win, mx); if (!d) return;
+  doc.getElementById('npNote').textContent = d.rows.length
+    ? 'অনুত্তীর্ণ ' + npBn(d.failTotal) + ' জনের মধ্যে ' + npBn(d.rows.length) + ' জনের প্রতিটি অনুত্তীর্ণ বিষয়ে পাস মার্কের চেয়ে সর্বোচ্চ ' + npN(mx) + ' নম্বর কম আছে — এই নম্বর যোগ করলে তাদের উত্তীর্ণ করা যায়।'
+    : 'অনুত্তীর্ণ ' + npBn(d.failTotal) + ' জনের মধ্যে এমন কেউ নেই যার সব অনুত্তীর্ণ বিষয়ে কম নম্বর ' + npN(mx) + '-এর মধ্যে।';
+  doc.getElementById('npBody').innerHTML = d.rows.length ? '<div class="scroll" style="overflow:auto">' + npTable(d) + '</div>' : '';
+  doc.getElementById('npPdf').disabled = !d.rows.length;
+}
+async function npPdf(win, d, name){
+  const doc = win.document, H = win.eval('({snap, nextFrame})');
+  const { jsPDF } = win.jspdf;
+  const pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+  const M = 8, CW = 194, CH = 281, PW = 820;
+  const inst = (doc.getElementById('inst').textContent || '').trim(), exam = (doc.getElementById('exam').textContent || '').trim();
+  const sub = 'পাস মার্ক থেকে সর্বোচ্চ ' + npN(d.max) + ' নম্বর কম — গ্রেসে উত্তীর্ণযোগ্য শিক্ষার্থীর তালিকা (' + npBn(d.rows.length) + ' জন / অনুত্তীর্ণ ' + npBn(d.failTotal) + ' জন)';
+  const mk = (first, tbl) => {
+    const w = doc.createElement('div');
+    w.style.cssText = 'width:' + PW + 'px;background:#fff;padding:10px;box-sizing:border-box;color:#111';
+    w.innerHTML = '<div style="text-align:center;margin-bottom:8px"><div style="font-size:22px;font-weight:700">' + npEsc(inst) + '</div>'
+      + '<div style="font-size:16px;font-weight:600">' + npEsc(exam) + '</div><div style="font-size:14px;margin-top:3px">' + npEsc(sub) + '</div></div>' + tbl;
+    return w;
+  };
+  win.stageClear().appendChild(mk(true, npTable(d)));
+  await H.nextFrame();
+  const full = win.document.getElementById('pdfstage').firstChild, t = full.querySelector('table');
+  const rows = [...t.tBodies[0].rows], hs = rows.map(r => r.getBoundingClientRect().height);
+  const used0 = full.firstChild.getBoundingClientRect().height + 28 + t.tHead.getBoundingClientRect().height;
+  const pagePx = PW * CH / CW * 0.95, pages = []; let cur = [], used = used0;
+  rows.forEach((r, i) => { if (used + hs[i] > pagePx && cur.length) { pages.push(cur); cur = []; used = used0; } cur.push(i); used += hs[i]; });
+  if (cur.length) pages.push(cur);
+  for (let p = 0; p < pages.length; p++) {
+    const w = mk(p === 0, npTable(d, pages[p]));
+    win.stageClear().appendChild(w);
+    await H.nextFrame();
+    const cv = await H.snap(w, 2), ratio = cv.height / cv.width;
+    let dw = CW, dh = CW * ratio; if (dh > CH) { dh = CH; dw = CH / ratio; }
+    if (p > 0) pdf.addPage();
+    pdf.addImage(cv.toDataURL('image/jpeg', 0.92), 'JPEG', M + (CW - dw) / 2, M, dw, dh);
+  }
+  win.stageClear();
+  pdf.save(name);
+}
+/* ===== ৬ষ্ঠ–৯ম শ্রেণি: আইসিটি মোট ৫০ (অভি/MCQ ২৫ + ব্যবহারিক ২৫); আলাদা নিয়মে পাস ৩৩% = ৮ করে ===== */
+function ictFix(win){
+  const L = win.eval('LAYOUT'); if (!L || !L.subjects) return false;
+  const raw = String(win.eval("($('cls') ? $('cls').value : '')")).normalize('NFC').replace(/[০-৯]/g, d => '০১২৩৪৫৬৭৮৯'.indexOf(d));
+  if (!/ষষ্ঠ|সপ্তম|অষ্টম|নবম|(^|[^0-9])[6-9]([^0-9]|$)/.test(raw)) return false;
+  let ch = false;
+  L.subjects.forEach(s => {
+    if (!s.ict || s.cfg.manual) return;
+    s.cfg.full = 50;
+    if (s.hasMcq && s.hasPrac && !s.hasCq) { s.cfg.fullMcq = 25; s.cfg.fullPrac = 25; }
+    ch = true;
+  });
+  return ch;
+}
+function ictMount(f, doc, g){
+  const win = f.contentWindow;
+  if (win.__ictHook) return; win.__ictHook = true;
+  const redo = () => { try { if (ictFix(win)) { win.renderCfg(); win.render(); } } catch (e) { console.error(e); } };
+  const ls0 = win.loadSheet;
+  win.loadSheet = async function(){ const r = await ls0.apply(this, arguments); redo(); return r; };
+  const c = g('cls'); if (c) c.addEventListener('input', redo);
+  redo();
+}
+
+function npMount(f, doc, g){
+  const win = f.contentWindow, rep = g('report');
+  if (!rep || g('npBox')) return;
+  doc.head.insertAdjacentHTML('beforeend', '<style>body:not(.is-admin) #npBox{display:none !important}#npBox input[type=number]{font:inherit;padding:6px 8px;border:1px solid #9aa3b5;border-radius:8px;width:70px}</style>');
+  rep.insertAdjacentHTML('afterend', '<div class="panel no-print adm-only" id="npBox" style="display:none;margin-top:12px">'
+    + '<h3>🟡 পাস মার্কের কাছাকাছি — গ্রেসে উত্তীর্ণযোগ্য তালিকা</h3>'
+    + '<div class="row" style="margin:0 0 8px;gap:8px"><label class="chk">সর্বোচ্চ কম নম্বর: <input type="number" id="npMax" value="5" min="1" step="0.5"></label>'
+    + '<button type="button" class="primary" id="npPdf">⬇️ PDF ডাউনলোড</button></div>'
+    + '<div class="hint" id="npNote" style="margin:0 0 8px"></div><div id="npBody"></div><div class="hint" id="npMsg"></div></div>');
+  const upd = () => npUpdate(win, doc);
+  const r0 = win.render;
+  win.render = function(){ const r = r0.apply(this, arguments); try { upd(); } catch (e) { console.error(e); } return r; };
+  g('npMax').addEventListener('input', upd);
+  g('npPdf').onclick = async () => {
+    const btn = g('npPdf'), m = g('npMsg'), say = (t, ok) => { m.textContent = t; m.className = 'hint' + (ok ? ' okmsg' : ''); };
+    const d = npCompute(win, Math.max(0.5, parseFloat(g('npMax').value) || 5)); if (!d || !d.rows.length) return;
+    btn.disabled = true; say('⏳ PDF তৈরি হচ্ছে...', true);
+    try {
+      await win.pdfLibs();
+      try { win.eval('DL_BW = false'); } catch (e) {}
+      const name = win.eval("fname('গ্রেস_তালিকা')"), AB = win.AndroidPrint || window.AndroidPrint;
+      if (AB && typeof AB.saveFile === 'function') { const res = await rsMakePdf(win, () => npPdf(win, d, name)); say('✅ PDF সেভ হয়েছে (' + rsSavePdf(AB, res) + ' KB) — ডাউনলোড ফোল্ডারে দেখুন', true); }
+      else { await npPdf(win, d, name); say('✅ ডাউনলোড শুরু হয়েছে', true); }
+    } catch (e) { console.error(e); say('❌ PDF তৈরি করা যায়নি: ' + ((e && e.message) || e)); }
+    btn.disabled = false;
+  };
+  try { upd(); } catch (e) {}
+}
+
 // ===== ফলাফল সেকশন: "এক্সেল থেকে | ইনপুট থেকে" ট্যাব =====
 function rmxMount(){
   const f = $('resFrame'), doc = f.contentDocument;
@@ -2088,6 +2238,9 @@ function rmxMount(){
       };
     }
   })();
+
+  npMount(f, doc, g);
+  ictMount(f, doc, g);
 
   const fill = () => {
     const ke = g('rmxE').value, kc = g('rmxC').value;
@@ -2311,8 +2464,20 @@ async function rmxSave(exam, cls){
   const b64 = btoa(bin), SZ = 700000, n = Math.ceil(b64.length / SZ);
 
   // একই পরীক্ষা+শ্রেণি আবার সাবমিট করলে আগেরটিই আপডেট হবে (প্রকাশের অবস্থা বদলাবে না)
-  const ref = db.collection('results').doc(('input|' + exam + '|' + cls).replace(/\//g,'-'));
-    const old = await ref.get();
+  // আগের ফলাফল খোঁজা: (১) আগের নিয়মের আইডি, (২) স্পেস/ইউনিকোড ঠিক করা আইডি, (৩) একই শ্রেণি ও একই শিরোনামের যেকোনো ফলাফল — পেলে সেটাই আপডেট, নতুন কপি হবে না
+  const nx = v => String(v).normalize('NFC').replace(/\s+/g, ' ').trim();
+  const mkId = (e, c) => ('input|' + e + '|' + c).replace(/\//g,'-');
+  let ref = db.collection('results').doc(mkId(exam, cls)), old = await ref.get();
+  if (!old.exists) {
+    const r2 = db.collection('results').doc(mkId(nx(exam), nx(cls)));
+    const o2 = await r2.get();
+    if (o2.exists) { ref = r2; old = o2; }
+    else {
+      const qs = await db.collection('results').where('cls','==',cls).get();
+      const hit = qs.docs.find(d => nx(d.data().exam || '') === nx(title) || nx(d.data().title || '') === nx(title));
+      if (hit) { ref = hit.ref; old = await ref.get(); } else ref = r2;
+    }
+  }
   if (old.exists) await ref.update({published: false});   // নতুন ডেটা লেখার আগেই অপ্রকাশিত
   const published = false;
   for (let i = 0; i < n; i++)
