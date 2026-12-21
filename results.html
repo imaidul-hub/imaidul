@@ -325,6 +325,8 @@
   #tblc td.gp, #tblc td.tot { font-weight:600; }
   #tblc td.z, #tblc td.res-fail { color:var(--red); font-weight:700; }
   #tblc td.res-pass { color:#0a7a34; font-weight:700; }
+  :is(#tbl,#tblc) tbody tr.fsum { background:#fdeeee; font-weight:700; }
+  :is(#tbl,#tblc) tbody tr.fsum td { border-top:2px solid #111; }
   #tblc tbody tr.fail { background:#fff7f7; }
   #tblc tbody tr.absent { background:#f4f4f4; color:#777; }
   @media screen { #trans .tr { zoom:var(--trz,1); } }
@@ -998,6 +1000,25 @@ function render() {
     body += `<td class="tot ex">${st.present ? bn(st.total) : '—'}</td>`
       + `<td class="ex gpc">${st.gpa != null ? bn(st.gpa.toFixed(2)) : '—'}</td>`
       + `<td class="ex">${st.grade ?? '—'}</td>${resCell}<td class="ex">${st.rank ? bn(st.rank) : '—'}</td></tr>`;
+  }
+  // শেষ ৪ সারি: বিষয়ভিত্তিক পাস, ফেল, অনুপস্থিত ও ক্লাসের সর্বোচ্চ; tbody-তে রাখা, যাতে PDF-এও আসে
+  if (R.rows.length) {
+    const tail = tot => (tot ? `<td class="tot ex">${tot}</td><td colspan="4"></td>` : '<td colspan="5"></td>') + '</tr>';
+    const sat = s => R.rows.map(st => st.ev.get(s)).filter(e => e.present && !e.paperMiss);
+    const top = a => { const v = a.filter(x => x != null); return v.length ? Math.max(...v) : null; };
+    for (const [label, cls, ok] of [['বিষয়ভিত্তিক পাস', '', e => e.gp > 0], ['বিষয়ভিত্তিক ফেল', ' z', e => e.gp === 0]]) {
+      body += `<tr class="fsum"><td class="s2" colspan="2" style="left:0">${label}</td>`;
+      for (const s of subs) body += `<td colspan="${s.plan.length}"></td><td class="sc gp${cls}">${bn(sat(s).filter(ok).length)}</td>`;
+      body += tail('');
+    }
+    const gpRow = (label, cls, val) => {
+      body += `<tr class="fsum"><td class="s2" colspan="2" style="left:0">${label}</td>`;
+      for (const s of subs) body += `<td colspan="${s.plan.length}"></td><td class="sc gp${cls}">${val(s)}</td>`;
+    };
+    gpRow('বিষয়ভিত্তিক অনুপস্থিত', '', s => bn(R.rows.map(st => st.ev.get(s)).filter(e => (!s.cfg.optional || e.hasAny) && (!e.present || e.paperMiss)).length));
+    body += tail('');
+    gpRow('ক্লাসের সর্বোচ্চ', '', s => R.high.get(s) == null ? '—' : bn(R.high.get(s)));
+    body += tail('');
   }
   $('tbl').innerHTML = '<thead>' + h1 + h2 + h3 + '</thead>' + body + '</tbody>';
   $('report').style.display = 'block';
@@ -1884,6 +1905,93 @@ updateCtrl();
     document.body.classList.add('sl-leave');
   });
   window.addEventListener('pageshow',function(e){if(e.persisted)document.body.classList.remove('sl-leave');});
+})();
+</script>
+<script>
+/* অ্যান্ড্রয়েড অ্যাপ (WebView): jsPDF-এর doc.save() কাজ করে না, তাই PDF বানিয়ে অ্যাপের ব্রিজে সেভ (অ্যাডমিন প্যানেলের মতোই) */
+function rsA85(u8){
+  const out = [];
+  for (let i = 0; i < u8.length; i += 4) {
+    const n = Math.min(4, u8.length - i);
+    let v = 0;
+    for (let j = 0; j < 4; j++) v = v * 256 + (j < n ? u8[i + j] : 0);
+    const c = [0, 0, 0, 0, 0];
+    for (let k = 4; k >= 0; k--) { c[k] = (v % 85) + 33; v = Math.floor(v / 85); }
+    out.push(String.fromCharCode.apply(null, c.slice(0, n + 1)));
+  }
+  return out.join('') + '~>';
+}
+function rsJpegInfo(u8){
+  let i = 2;
+  while (i + 9 < u8.length) {
+    if (u8[i] !== 0xFF) { i++; continue; }
+    const m = u8[i + 1];
+    if (m === 0xFF) { i++; continue; }
+    if (m >= 0xC0 && m <= 0xCF && m !== 0xC4 && m !== 0xC8 && m !== 0xCC)
+      return { h: (u8[i + 5] << 8) | u8[i + 6], w: (u8[i + 7] << 8) | u8[i + 8], c: u8[i + 9] };
+    i += 2 + ((u8[i + 2] << 8) | u8[i + 3]);
+  }
+  throw new Error('ছবি পড়া যায়নি');
+}
+function rsBuildPdf(rec){
+  const MM = 72 / 25.4, PW = rec.w * MM, PH = rec.h * MM, objs = [];
+  const add = t => { objs.push(t); return objs.length; };
+  add(''); add('');
+  const kids = [];
+  rec.pages.forEach(items => {
+    const xo = []; let cs = '';
+    items.forEach((it, k) => {
+      const bin = atob(it.d.split(',')[1]), u8 = new Uint8Array(bin.length);
+      for (let q = 0; q < bin.length; q++) u8[q] = bin.charCodeAt(q);
+      const inf = rsJpegInfo(u8), enc = rsA85(u8);
+      const id = add('<< /Type /XObject /Subtype /Image /Width ' + inf.w + ' /Height ' + inf.h + ' /ColorSpace ' + (inf.c === 1 ? '/DeviceGray' : '/DeviceRGB')
+        + ' /BitsPerComponent 8 /Filter [/ASCII85Decode /DCTDecode] /Length ' + enc.length + ' >>\nstream\n' + enc + '\nendstream');
+      xo.push('/Im' + k + ' ' + id + ' 0 R');
+      const w = it.w * MM, h = it.h * MM, x = it.x * MM, y = PH - it.y * MM - h;
+      cs += 'q ' + w.toFixed(2) + ' 0 0 ' + h.toFixed(2) + ' ' + x.toFixed(2) + ' ' + y.toFixed(2) + ' cm /Im' + k + ' Do Q\n';
+    });
+    const cid = add('<< /Length ' + cs.length + ' >>\nstream\n' + cs + 'endstream');
+    const pid = add('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ' + PW.toFixed(2) + ' ' + PH.toFixed(2) + '] /Resources << /XObject << ' + xo.join(' ') + ' >> >> /Contents ' + cid + ' 0 R >>');
+    kids.push(pid + ' 0 R');
+  });
+  objs[0] = '<< /Type /Catalog /Pages 2 0 R >>';
+  objs[1] = '<< /Type /Pages /Kids [' + kids.join(' ') + '] /Count ' + kids.length + ' >>';
+  let out = '%PDF-1.4\n'; const offs = [];
+  objs.forEach((b, i) => { offs.push(out.length); out += (i + 1) + ' 0 obj\n' + b + '\nendobj\n'; });
+  const xr = out.length;
+  out += 'xref\n0 ' + (objs.length + 1) + '\n0000000000 65535 f \n' + offs.map(o => String(o).padStart(10, '0') + ' 00000 n \n').join('')
+    + 'trailer\n<< /Size ' + (objs.length + 1) + ' /Root 1 0 R >>\nstartxref\n' + xr + '\n%%EOF\n';
+  return out;
+}
+async function rsMakePdf(win, fn){
+  const J = win.jspdf, Orig = J.jsPDF; let got = null;
+  J.jsPDF = function (o) {
+    o = o || {};
+    const land = String(o.orientation || 'p').charAt(0).toLowerCase() === 'l';
+    const r = { w: land ? 297 : 210, h: land ? 210 : 297, pages: [[]] };
+    this.addPage = () => { r.pages.push([]); };
+    this.addImage = (d, fmt, x, y, w, h) => { r.pages[r.pages.length - 1].push({ d, x, y, w, h }); };
+    this.save = n => { got = { n, r }; };
+  };
+  try { await fn(); } finally { J.jsPDF = Orig; }
+  if (!got) throw new Error('PDF তৈরি হয়নি');
+  return { name: got.n, pdf: rsBuildPdf(got.r) };
+}
+function rsSavePdf(AB, res){
+  if (res.pdf.slice(0, 4) !== '%PDF') throw new Error('PDF ফাইলটি ঠিকমতো তৈরি হয়নি');
+  AB.saveFile(res.name, res.pdf, 'application/pdf');
+  return Math.round(res.pdf.length / 1024);
+}
+(function(){
+  const AB = window.AndroidPrint;
+  if (!AB || typeof AB.saveFile !== 'function') return;
+  runDl = async function(fn){
+    const btn = $('dl'), old = btn.textContent, er = $('err');
+    btn.disabled = true; er.textContent = '';
+    try { await pdfLibs(); const res = await rsMakePdf(window, fn); const kb = rsSavePdf(AB, res); toast('✅ PDF সেভ হয়েছে (' + kb + ' KB) — ডাউনলোড ফোল্ডারে দেখুন'); setTimeout(() => toast(''), 3000); }
+    catch (e) { console.error(e); toast(''); er.textContent = 'ডাউনলোড ব্যর্থ: ' + ((e && e.message) || e); }
+    btn.disabled = false; btn.textContent = old;
+  };
 })();
 </script>
 </body>
