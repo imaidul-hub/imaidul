@@ -1200,6 +1200,16 @@ function renderTranscript(R, subs) {
   const secOf = st => LAYOUT.sectionCol ? sKey(st) : tsec;
   const idOf = st => rawOf(st, LAYOUT.idCol) || rawOf(st, LAYOUT.regCol);
   const ORD = ['১ম', '২য়', '৩য়', '৪র্থ'];
+  // পত্রভিত্তিক পূর্ণমান: দুই পত্র মিলে ১৫০ হলে ১ম পত্র ১০০, ২য় পত্র ৫০; অন্যথায় সমান ভাগ
+  const paperFull = (sj, pi) => {
+    const np = sj.papers.length;
+    if (np === 2 && !sj.merged && Number(sj.cfg.full) === 150) {
+      const o = String(sj.papers[pi].ord || '').normalize('NFC');
+      const second = /২|দ্বিতীয়/.test(o) || (!/১|প্রথম/.test(o) && pi === 1);
+      return second ? 50 : 100;
+    }
+    return Math.round(sj.cfg.full / np);
+  };
   const ordLab = (o, pi) => { o = o || ORD[pi] || ''; return o ? (/পত্র$/.test(o) ? o : o + ' পত্র') : ''; };
   const sc = [['80-100','A+','5','Excellent','চমৎকার'],['70-79','A','4','Outstanding','অসাধারণ'],['60-69','A-','3.5','Very Good','অতি উত্তম'],
               ['50-59','B','3','Good','ভালো'],['40-49','C','2','Average','মোটামুটি'],['33-39','D','1','Pass','পাস'],['0-32','F','0','Fail','ফেল']];
@@ -1247,7 +1257,7 @@ function renderTranscript(R, subs) {
         const pk = (e.pk && e.pk[pi]) || {};
         const nm = np > 1 ? (sj.merged ? esc(sj.papers[pi].ord) : esc(sj.name) + ' ' + esc(ordLab(sj.papers[pi].ord, pi))) : esc(sj.name);
         const label = nm + (optl && !/ঐচ্ছিক|optional/i.test(sj.name) ? ` (${T('Optional', 'ঐচ্ছিক')})` : '');
-        const full = Math.round(sj.cfg.full / np);
+        const full = paperFull(sj, pi);
         const tot = np > 1 ? e.papers[pi] : e.total;
         let tr = `<tr><td>${N(sl)}</td><td class="l">${label}</td><td>${N(full)}</td><td>${fi(pk.cq)}</td><td>${fi(pk.mcq)}</td><td>${fi(pk.prac)}</td>`
           + `<td class="n">${fi(tot)}</td><td>${fi(hi(sj, pi, null))}</td>`;
