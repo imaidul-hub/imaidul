@@ -82,7 +82,7 @@
     thead { display:table-header-group; }
     tr { break-inside:avoid; }
     .s1, .s2 { position:static; }
-    .stats { grid-template-columns:repeat(7,1fr); }
+    .stats { grid-template-columns:repeat(auto-fit,minmax(90px,1fr)); }
     #report { page:tab; }
     #students { page:stu; }
     .stu { max-width:none; height:136mm; margin:0 0 4mm; overflow:hidden; break-inside:avoid; padding:5mm 6mm; font-size:12px; }
@@ -949,10 +949,13 @@ function render() {
   window.__results = R; window.__layout = LAYOUT;
   const subs = [...R.reg, ...R.opt];
 
+  // উত্তীর্ণ = নিয়মিত উত্তীর্ণ + বিশেষ বিবেচনায় উত্তীর্ণ; অনুত্তীর্ণ = বাকি অংশগ্রহণকারী
+  const special = R.rows.filter(st => st.status === 'fail' && PROMO.has(st.failN)).length;
+  const passed = R.pass + special, failed = R.fail - special;
   $('stats').innerHTML = [
-    [R.count, 'মোট পরীক্ষার্থী', ''], [R.present, 'অংশগ্রহণ', ''], [R.pass, 'উত্তীর্ণ', 'ok'],
-    [R.fail, 'অনুত্তীর্ণ', 'bad'], [R.absent, 'অনুপস্থিত', ''],
-    [R.present ? bn((R.pass / R.present * 100).toFixed(1)) + '%' : '০%', 'পাশের হার', ''],
+    [R.count, 'মোট পরীক্ষার্থী', ''], [R.present, 'অংশগ্রহণ', ''], ...(special ? [[R.pass, 'নিয়মিত উত্তীর্ণ', 'ok'], [special, 'অনিয়মিত উত্তীর্ণ', 'ok'], [passed, 'মোট উত্তীর্ণ', 'ok']] : [[passed, 'উত্তীর্ণ', 'ok']]),
+    [failed, 'অনুত্তীর্ণ', 'bad'], [R.absent, 'অনুপস্থিত', ''],
+    [R.present ? bn((passed / R.present * 100).toFixed(1)) + '%' : '০%', 'পাশের হার', ''],
     [R.aplus, 'A+ (GPA ৫)', 'ok']
   ].map(([n,l,c]) => `<div class="stat ${c}"><div class="n">${typeof n === 'number' ? bn(n) : n}</div><div class="l">${l}</div></div>`).join('');
 
@@ -1048,7 +1051,9 @@ function render() {
     gpRow('ক্লাসের সর্বোচ্চ', '', s => R.high.get(s) == null ? '—' : bn(R.high.get(s)));
     body += tail('');
   }
-  $('tbl').innerHTML = '<thead>' + h1 + h2 + h3 + '</thead>' + body + '</tbody>';
+  // নিয়মিত উত্তীর্ণ শিরোনাম: কলাম হেডিংয়েরও উপরে
+  const regHead = promo && PROMO.has(0) && R.pass ? `<tr class="regh"><th colspan="${7 + subs.reduce((a, s) => a + s.plan.length + 1, 0)}" style="text-align:center;font-weight:700;background:#e9f7ee;padding:6px">নিয়মিত উত্তীর্ণ (${bn(R.pass)} জন)</th></tr>` : '';
+  $('tbl').innerHTML = '<thead>' + regHead + h1 + h2 + h3 + '</thead>' + body + '</tbody>';
   $('report').style.display = 'block';
   const cv = $('cls').value.trim();
   $('clsline').textContent = '';
@@ -1564,6 +1569,7 @@ async function pdfTable(name) {
     const t = document.createElement('table'); t.id = 'tblc';
     t.innerHTML = '<thead>' + $('tbl').tHead.innerHTML + '</thead><tbody></tbody>';
     pages[p].forEach(i => t.tBodies[0].appendChild(rows[i].cloneNode(true)));
+    if (p > 0) t.tHead.querySelector('.regh')?.remove();   // শিরোনামটি শুধু প্রথম পাতায়
     pg.appendChild(t); st.appendChild(pg);
     await nextFrame();
     const cv = await snap(pg, sc);
