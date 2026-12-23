@@ -941,6 +941,9 @@ function renderCfg() {
   $('cfgBox').style.display = 'block';
 }
 
+// অ্যাডমিনের সেভ করা প্রমোশন: 0 = উত্তীর্ণ, n = Fail-n
+let PROMO = new Set();
+
 function render() {
   const R = compute(GRID, LAYOUT, { optTotal: $('opttot').checked, merge: $('mergeqh').checked, grp: clsGroup() });
   window.__results = R; window.__layout = LAYOUT;
@@ -985,7 +988,9 @@ function render() {
   h2 += '</tr>'; if (three) h3 += '</tr>';
 
   let body = '<tbody>';
+  const promo = PROMO.size > 0;
   for (const st of R.rows) {
+    if (promo && !(PROMO.has(0) && st.status === 'pass')) continue;
     body += `<tr class="${st.status}"><td class="s1">${bn(st.roll)}</td><td class="s2">${st.name ? esc(st.name) : '—'}</td>`;
     for (const s of subs) {
       const e = st.ev.get(s);
@@ -1002,7 +1007,30 @@ function render() {
       + `<td class="ex">${st.grade ?? '—'}</td>${resCell}<td class="ex">${st.rank ? bn(st.rank) : '—'}</td></tr>`;
   }
   // শেষ ৪ সারি: বিষয়ভিত্তিক পাস, ফেল, অনুপস্থিত ও ক্লাসের সর্বোচ্চ; tbody-তে রাখা, যাতে PDF-এও আসে
-  if (R.rows.length) {
+  if (promo) {
+    const span = 7 + subs.reduce((a, s) => a + s.plan.length + 1, 0);
+    const rolls = R.rows.filter(st => st.status === 'fail' && PROMO.has(st.failN)).map(st => st.roll).sort((a, b) => a - b);
+    if ([...PROMO].some(n => n > 0)) {
+      // বিশেষ বিবেচনায় উত্তীর্ণ: পুরো সারিতে শিরোনাম, নিচে রোল অনুসারে রোল + নাম (৪টি কলামে ভাগ)
+      const list = R.rows.filter(st => st.status === 'fail' && PROMO.has(st.failN)).sort((a, b) => a.roll - b.roll);
+      const COLS = 6, lines = Math.ceil(list.length / COLS), used = lines ? Math.ceil(list.length / lines) : 0;
+      const full = (html, style) => `<tr class="sp"><td colspan="${span}" style="${style}">${html}</td></tr>`;
+      const line = (cells, bg) => full(`<div style="display:grid;grid-template-columns:repeat(${COLS},minmax(0,1fr));font-size:16px;font-weight:400;line-height:1.5;background:${bg || '#fff'}">${cells}</div>`, 'padding:0 !important');
+      const pair = (roll, name, c) => `<div style="display:grid;grid-template-columns:44px minmax(0,1fr);${c < COLS - 1 ? 'border-right:2px solid #555' : ''}">`
+        + `<span style="border-right:1px solid #bbb;padding:7px 2px;font-weight:600">${roll}</span><span style="text-align:left;white-space:normal;overflow-wrap:anywhere;padding:7px 6px">${name}</span></div>`;
+      const row = f => Array.from({ length: COLS }, (_, c) => f(c)).join('');
+      body += full(`বিশেষ বিবেচনায় উত্তীর্ণ (${bn(list.length)} জন)`, 'text-align:center;font-weight:700;background:#fdeeee;border-top:2px solid #111;padding:6px !important');
+      if (!list.length) body += full('নেই', 'text-align:center');
+      else {
+        body += line(row(c => c < used ? pair('<b>রোল</b>', '<b>নাম</b>', c) : '<div></div>'), '#e6ebf4');
+        for (let r = 0; r < lines; r++) body += line(row(c => {
+          const st = list[c * lines + r];
+          return st ? pair(bn(st.roll), st.name ? esc(st.name) : '—', c) : '<div></div>';
+        }), r % 2 ? '#f5f6f8' : '#fff');
+      }
+    }
+  }
+  if (!promo && R.rows.length) {
     const tail = tot => (tot ? `<td class="tot ex">${tot}</td><td colspan="4"></td>` : '<td colspan="5"></td>') + '</tr>';
     const sat = s => R.rows.map(st => st.ev.get(s)).filter(e => e.present && !e.paperMiss);
     const top = a => { const v = a.filter(x => x != null); return v.length ? Math.max(...v) : null; };
@@ -1293,7 +1321,7 @@ function renderTranscript(R, subs) {
     const sg = en ? ['Signature of Class Teacher', 'Signature of Coordinator', 'Signature of ' + esc(signer)] : ['শ্রেণি শিক্ষকের স্বাক্ষর', 'সমন্বয়কারীর স্বাক্ষর', esc(signer) + '-এর স্বাক্ষর'];
     return `<div class="tr${colMode ? ' col' : ''}" data-en="${en ? 1 : 0}" data-roll="${st.roll}" data-name="${esc(st.name)}">${wm}`
       + `<div class="pr-head"><div class="pr-left"><div class="pr-logo${logoCls}">${logo}</div><div class="pr-school"><h2>${inst}</h2><div class="pr-exam">${exam}</div>${subHtml ? `<div class="sub">${subHtml}</div>` : ''}`
-      + `<div class="pr-titlewrap"><div class="pr-title">${T('Progress Report', 'প্রগ্রেস রিপোর্ট')}</div></div></div><div class="pr-logo" style="visibility:hidden;border:none" aria-hidden="true"></div></div></div>`
+      + `<div class="pr-titlewrap"><div class="pr-title">${T('Progress Report', 'প্রগ্রেস রিপোর্ট')}</div>${failed && PROMO.has(st.failN) ? `<div class="pr-title" style="margin-left:10px;border-color:#0b5c37;color:#0b5c37">${T('Passed on Special Consideration', 'বিশেষ বিবেচনায় উত্তীর্ণ')}</div>` : ''}</div></div><div class="pr-logo" style="visibility:hidden;border:none" aria-hidden="true"></div></div></div>`
       + `<div class="pr-stu"><div class="pr-photo"></div>${infoHtml}</div>`
       + `<table class="pr-tbl"><thead>${head}</thead><tbody>${rows}</tbody></table>${co}${merit}`
       + `<div class="pr-foot"><span>${sg[0]}</span><span>${sg[1]}</span><span>${sg[2]}</span></div></div>`;
@@ -1364,6 +1392,7 @@ function applySettings(st) {
   if (st.examEdited && st.exam) { $('exam').textContent = st.exam; examEdited = true; }
   $('opttot').checked = !!st.opttot; $('mergeqh').checked = st.mergeqh !== false;
   if (st.sorto) $('sorto').value = st.sorto;
+  PROMO = new Set(st.promo || []);
   $('skipabs').checked = st.skipabs !== false;
   if (st.view && [...$('view').options].some(o => o.value === st.view)) $('view').value = st.view;
   if (isPublic) $('view').value = 'transcript';
@@ -1779,6 +1808,7 @@ const fdb = firebase.firestore(), fauth = firebase.auth();
 // ⚡ দ্রুত ও স্থিতিশীল লোডিং: ধীর/ব্লকড নেটওয়ার্কে স্বয়ংক্রিয় long-polling + অফলাইন ক্যাশ
 try { fdb.settings({ experimentalAutoDetectLongPolling: true, merge: true }); } catch (e) {}
 fdb.enablePersistence({ synchronizeTabs: true }).catch(() => {});
+let curSet = null;
 let isAdmin = false, pubDocs = [], curPubId = null, pubUnsub = null;
 let isPublic = true, PUB_ROLL = null;   // লগইন ছাড়া: শুধু শ্রেণি+রোল দিয়ে ১টি ট্রান্সক্রিপ্ট
 const PUB = id => $(id);
@@ -1804,7 +1834,7 @@ async function loadPublished(id) {
     try { ATT = d.attData ? JSON.parse(d.attData) : {}; } catch (e) { ATT = {}; }
     try { ATT_R = d.attRoll ? JSON.parse(d.attRoll) : {}; } catch (e) { ATT_R = {}; } ATT_KEY = '';
     try { CO_R = d.coRoll ? JSON.parse(d.coRoll) : {}; } catch (e) { CO_R = {}; } CO_KEY = '';
-    lastBuf = buf; curPubId = id;
+    lastBuf = buf; curPubId = id; curSet = d.settings; PROMO = new Set();
     await processBuffer(buf, d.settings ? JSON.parse(d.settings) : null);
     msg('', true);
     return true;
@@ -1855,7 +1885,7 @@ async function lookupResult() {
   const btn = $('lkGo'); btn.disabled = true;
   clearLook(); PUB_ROLL = roll;
   let ok;
-  if (curPubId === d.id && GRID) { msg(''); $('opts').style.display = 'flex'; render(); ok = true; }
+  if (curPubId === d.id && curSet === d.settings && GRID) { msg(''); $('opts').style.display = 'flex'; render(); ok = true; }
   else ok = await loadPublished(d.id);
   if (ok) {
     if ($('trans').querySelector('.tr')) { msg(''); $('trans').scrollIntoView({ behavior: 'smooth', block: 'start' }); }
