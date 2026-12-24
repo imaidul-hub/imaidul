@@ -36,6 +36,7 @@
   label.chk { display:flex; gap:8px; align-items:center; font-size:15px; cursor:pointer; }
   select, button { font:inherit; padding:7px 12px; border-radius:8px; border:1px solid #9aa3b5; background:#fff; }
   button.primary { background:var(--accent); color:#fff; border-color:var(--accent); cursor:pointer; }
+  .rq input { font:inherit; width:100%; max-width:520px; padding:9px 12px; border:1px solid #9aa3b5; border-radius:8px; }
   .hint { color:#556; font-size:13px; margin-top:8px; line-height:1.5; }
   .err { color:var(--red); font-weight:600; margin-top:10px; }
 
@@ -376,6 +377,7 @@ body.sl-leave{opacity:0;transition:opacity .18s ease}
   <div class="panel no-print pub-only" id="lookBox">
     <h3>🔎 আপনার ফলাফল দেখুন</h3>
     <div class="row" style="margin:0">
+      <select id="lkYear" aria-label="সাল"></select>
       <select id="lkCls"><option value="">শ্রেণি নির্বাচন করুন</option></select>
       <select id="lkExam" style="display:none"></select>
       <input id="lkRoll" type="text" inputmode="numeric" autocomplete="off" maxlength="6" placeholder="রোল নম্বর">
@@ -387,6 +389,7 @@ body.sl-leave{opacity:0;transition:opacity .18s ease}
   <div class="panel no-print" id="pubBox">
     <h3>📊 প্রকাশিত ফলাফল</h3>
     <div class="row" style="margin:0">
+      <select id="pubYear" aria-label="সাল" style="font:inherit"></select>
       <select id="pubSel"><option value="">শ্রেণি নির্বাচন করুন</option></select>
     </div>
     <div class="hint" id="pubMsg"></div>
@@ -417,6 +420,10 @@ body.sl-leave{opacity:0;transition:opacity .18s ease}
       <span id="sheetBox" class="adm-only" style="display:none">শিট: <select id="sheet"></select></span>
       <button class="primary" id="print">🖨️ প্রিন্ট</button>
       <button class="primary" id="dl">⬇️ ডাউনলোড (PDF)</button>
+    </div>
+    <div id="rollBox" style="display:none;margin-top:12px">
+      <div class="rq"><input type="search" id="rollQ" autocomplete="off" aria-label="রোল নম্বর দিয়ে ট্রান্সক্রিপ্ট খুঁজুন" placeholder="🔎 রোল নম্বর (যেমন: 1-6,9,12)"></div>
+      <div class="hint" id="rollMsg"></div>
     </div>
     <div class="hint adm-only" id="hint">হেডার সারিতে "নাম" লেখা থাকলে পেজ নিজেই বিষয়, MCQ/CQ/মোট কলাম চিনে নেয়। বিষয় প্রতি ফাইলে আলাদা হলেও চলবে। প্রিন্ট ডায়ালগে "Save as PDF" বাছলে PDF হবে (A4 landscape)।</div>
     <div class="err" id="err"></div>
@@ -823,7 +830,7 @@ function compute(grid, L, opts) {
     const gpa0 = pass ? reg.reduce((a, s) => a + ev.get(s).gp, 0) / reg.length : null;
     const bonus = opt.reduce((m, s) => { const e = ev.get(s); return e.hasAny ? Math.max(m, Math.max(0, (e.gp ?? 0) - 2)) : m; }, 0);
     const gpa = pass ? Math.min(5, gpa0 + bonus / reg.length) : null;
-    list.push({ roll:num(grid[cl(L.rollCol) + r]), name:stuName(num(grid[cl(L.rollCol) + r]), L.sectionCol ? grid[cl(L.sectionCol) + r] : ''), ev, present, pass, failNames,
+    list.push({ roll:num(grid[cl(L.rollCol) + r]), name:String(grid[cl(L.nameCol) + r] ?? '').trim() || stuName(num(grid[cl(L.rollCol) + r]), L.sectionCol ? grid[cl(L.sectionCol) + r] : ''), ev, present, pass, failNames,
                 failN:failNames.length, total, gpa, gpa0, grade: pass ? letter(gpa) : (present && !missed ? 'F' : null),
                 status: (!present || missed) ? 'absent' : pass ? 'pass' : 'fail' });
   }
@@ -1140,6 +1147,7 @@ function applyView() {
   $('trans').style.display = trn ? 'block' : 'none';
   $('dl').style.display = '';
   $('trBox').style.display = (trn && LAYOUT) ? 'block' : 'none';
+  $('rollBox').style.display = (trn && LAYOUT && !isPublic) ? 'block' : 'none';
   $('tcolBox').style.display = trn ? 'inline-flex' : 'none';
   $('students').style.display = stu ? 'block' : 'none';
   $('admit').style.display = adm ? 'block' : 'none';
@@ -1198,6 +1206,35 @@ function renderAdmit() {
       + `<div class="adm-inst"><b>নির্দেশাবলি:</b><ol>${inst2}</ol></div>`
       + `<div class="adm-sign"><span>পরীক্ষার্থীর স্বাক্ষর</span><span>শ্রেণি শিক্ষক</span><span>অধ্যক্ষ/সুপার</span></div></div>`;
   }).join('');
+}
+
+/* ---------- রোল সার্চ (শুধু ট্রান্সক্রিপ্ট ভিউ, লগইন করা অবস্থায়) ---------- */
+// প্রিন্ট ডায়ালগের মতো: "1-6, 9, 12" → ১ থেকে ৬, ৯ ও ১২ ; বাক্স ফাঁকা থাকলে null (সবাই দেখাবে)
+function rollQuery() {
+  const t = isPublic ? [] : $('rollQ').value.split(',').filter(Boolean);
+  if (!t.length) return null;
+  const ranges = [], singles = new Set(), bad = [];
+  t.forEach(x => {
+    const p = x.split('-'), a = num(p[0]), b = p[1] ? num(p[1]) : a;   // "1-" লেখা চলাকালে শুধু ১
+    if (p.length > 2 || !(a > 0) || !(b > 0)) return bad.push(x);
+    if (a === b) singles.add(a);
+    ranges.push([Math.min(a, b), Math.max(a, b)]);
+  });
+  return { singles, bad, has: r => ranges.some(([a, b]) => r >= a && r <= b) };
+}
+function rollInfo(R, Q) {
+  const m = [];
+  if (Q) {
+    const hit = R.rows.filter(st => Q.has(st.roll)), known = new Set(R.rows.map(st => st.roll));
+    const abs = hit.filter(st => st.status === 'absent').map(st => st.roll).sort((a, b) => a - b);
+    const none = [...Q.singles].filter(r => !known.has(r));   // রেঞ্জের ফাঁকা রোল আলাদা করে দেখানো হয় না
+    const join = a => a.map(x => bn(x)).join(', ');
+    m.push(`${bn(hit.length - abs.length)} জনের ট্রান্সক্রিপ্ট দেখানো হচ্ছে।`);
+    if (abs.length) m.push(`অনুপস্থিত (ট্রান্সক্রিপ্ট নেই): ${join(abs)}`);
+    if (none.length) m.push(`রোল পাওয়া যায়নি: ${join(none)}`);
+    if (Q.bad.length) m.push(`বোঝা যায়নি: ${Q.bad.join(', ')}`);
+  }
+  $('rollMsg').textContent = m.join(' | ');
 }
 
 /* ---------- একাডেমিক ট্রান্সক্রিপ্ট (বোর্ড ডিজাইন) ---------- */
@@ -1268,7 +1305,8 @@ function renderTranscript(R, subs) {
     const k = keyFn(st), g = R.rows.filter(x => keyFn(x) === k);
     return rankTxt(g.filter(x => x.status === 'pass').indexOf(st) + 1, g.filter(x => x.present).length);
   };
-  const list = ordered(R.rows.filter(st => st.status !== 'absent' && (!isPublic || (PUB_ROLL != null && st.roll === PUB_ROLL))));
+  const Q = rollQuery(); rollInfo(R, Q);
+  const list = ordered(R.rows.filter(st => st.status !== 'absent' && (!isPublic || (PUB_ROLL != null && st.roll === PUB_ROLL)) && (!Q || Q.has(st.roll))));
   const Nreg = R.reg.length || 1;
   const prio = sj => /বাংলা|বাঙলা|bangla|bengali/i.test(sj.name) ? 0 : /ইংরেজি|ইংরেজী|english/i.test(sj.name) ? 1 : /আরবি|আরবী|arabic/i.test(sj.name) ? 2
     : (/গণিত|গনিত|math/i.test(sj.name) && !/উচ্চতর|higher/i.test(sj.name)) ? 3 : 4;
@@ -1311,10 +1349,10 @@ function renderTranscript(R, subs) {
     const so = stuObj(st.roll, secOf(st)), rk = st.roll + '|' + String(secOf(st)).trim().toLowerCase();
     let at = so ? ATT[so.id] : null;
     if (at) { ATT_R[rk] = at; if (!(st.roll in ATT_R)) ATT_R[st.roll] = at; }
-    else if (!so) at = ATT_R[rk] || ATT_R[st.roll] || null;
+    else at = ATT_R[rk] || ATT_R[st.roll] || null;
     let coD = so ? CO[so.id] : null;
     if (coD) { CO_R[rk] = coD; if (!(st.roll in CO_R)) CO_R[st.roll] = coD; }
-    else if (!so) coD = CO_R[rk] || CO_R[st.roll] || null;
+    else coD = CO_R[rk] || CO_R[st.roll] || null;
     const pf = v => N((+(+v).toFixed(2)).toString());
     const coItems = coD && coD.length ? coD.map(x => [x[0], pf(x[1])]) : [];
     const coAvg = coD && coD.length ? pf(coD.reduce((p, x) => p + x[1], 0) / coD.length) + '%' : '';
@@ -1344,6 +1382,7 @@ $('trans').addEventListener('input', e => {
 });
 
 async function loadSheet(path) {
+  $('rollQ').value = '';   // নতুন ফলাফল/শিট খুললে আগের সার্চ মুছে যাবে
   GRID = await readGrid(ZIP, path);
   LAYOUT = parseLayout(GRID);
   await loadStudents();
@@ -1428,6 +1467,28 @@ $('admitBox').addEventListener('input', e => {
   renderAdmit();
 });
 $('tcol').addEventListener('change', () => GRID && render());
+// শুধু পূর্ণসংখ্যা (বাংলা/ইংরেজি), কমা ও হাইফেন (রেঞ্জ); ডট চাপলে কমা বসে
+function cleanRolls(v, pasted) {
+  v = v.replace(/[–—−]/g, '-');
+  if (pasted) v = v.replace(/\s*-\s*/g, '-').replace(/[\s;|]+/g, ',');   // পেস্ট করা "1 5" → "1,5", "1 - 6" → "1-6"
+  return v.replace(/[.،]/g, ',').replace(/[^0-9০-৯,-]/g, '')
+    .replace(/([,-])[,-]+/g, '$1').replace(/^[,-]/, '')
+    .replace(/(-[0-9০-৯]*)-/g, '$1');   // এক রেঞ্জে একটিই হাইফেন
+}
+$('rollQ').addEventListener('input', e => {
+  const t = e.target, pasted = e.inputType === 'insertFromPaste' || e.inputType === 'insertFromDrop';
+  const v = cleanRolls(t.value, pasted);
+  if (v !== t.value) {
+    const pos = Math.min(v.length, cleanRolls(t.value.slice(0, t.selectionStart), pasted).length);
+    t.value = v; t.setSelectionRange(pos, pos);
+  }
+  const R = window.__results; if (GRID && R) renderTranscript(R, [...R.reg, ...R.opt]); });
+// সার্চে কারো ট্রান্সক্রিপ্ট না মিললে ফাঁকা PDF/প্রিন্ট আটকানো
+function noMatch() {
+  if ($('view').value !== 'transcript' || !rollQuery() || $('trans').querySelector('.tr')) return false;
+  toast('এই রোলগুলোর কোনো ট্রান্সক্রিপ্ট নেই'); setTimeout(() => toast(''), 2500);
+  return true;
+}
 $('trBox').addEventListener('input', e => {
   if (e.target.id === 'tlogo' && e.target.files[0]) { const fr = new FileReader(); fr.onload = () => { LOGO = fr.result; render(); }; fr.readAsDataURL(e.target.files[0]); return; }
   GRID && render();
@@ -1445,6 +1506,7 @@ let PRINT_TITLE = '', ORIG_TITLE = document.title;
 window.addEventListener('beforeprint', () => { if (PRINT_TITLE) document.title = PRINT_TITLE; });
 window.addEventListener('afterprint', () => { document.title = ORIG_TITLE; });
 $('print').addEventListener('click', async () => {
+  if (noMatch()) return;
   const c = await askColor('কোন ভার্সনে প্রিন্ট করবেন?');
   if (!c) return;
   const v = $('view').value, root = document.documentElement;
@@ -1482,6 +1544,9 @@ const nextFrame = () => new Promise(r => requestAnimationFrame(() => setTimeout(
 const fname = suffix => {
   let ex = ($('exam').textContent || 'ফলাফল').trim(); const c = ($('cls') ? $('cls').value : '').trim();
   if (c && !ex.startsWith(c)) ex = c + ' ' + ex;   // নামের শুরুতে শ্রেণি
+  const q = $('view').value === 'transcript' && rollQuery();
+  const shown = q ? [...$('trans').querySelectorAll('.tr')].map(x => x.dataset.roll) : [];   // শুধু যাদের ট্রান্সক্রিপ্ট আছে
+  if (shown.length) suffix += '_রোল_' + (shown.length > 6 ? shown.length + 'জন' : shown.join('-'));
   return (ex.replace(/[\\/:*?"<>|\s]+/g, '_') || 'result') + '_' + suffix + '.pdf';
 };
 
@@ -1607,7 +1672,7 @@ function askColor(title) {
   });
 }
 $('dl').addEventListener('click', async () => {
-  if (!GRID) return;
+  if (!GRID || noMatch()) return;
   const v = $('view').value;
   const c = await askColor();
   if (!c) return;
@@ -1824,11 +1889,29 @@ function afterLoad() { updateCtrl(); }
 
 const bufFromB64 = b => { const s = atob(b), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u.buffer; };
 
+// প্রকাশিত ফলাফলের সাল: সেটিংসের "সাল", না থাকলে পরীক্ষার শিরোনাম থেকে
+function docYear(d) {
+  let st = {}; try { st = JSON.parse(d.settings || '{}'); } catch (e) {}
+  for (const v of [st.yr, st.exam, d.title]) {
+    const m = String(v || '').replace(/[০-৯]/g, x => BN.indexOf(x)).match(/20\d{2}/);
+    if (m) return m[0];
+  }
+  return 'other';
+}
+// সালের ড্রপডাউন ভরা; আগের বাছাই না থাকলে সর্বশেষ সাল
+function fillYears(sel, docs) {
+  const keep = sel.value, ys = [...new Set(docs.map(docYear))].sort((a, b) => (a === 'other') - (b === 'other') || b.localeCompare(a));
+  sel.innerHTML = ys.map(y => `<option value="${y}">${y === 'other' ? 'সাল উল্লেখ নেই' : bn(y)}</option>`).join('');
+  if (ys.includes(keep)) sel.value = keep;
+  sel.style.display = ys.length ? '' : 'none';
+}
 function fillSelect(selectId) {
   const sel = $('pubSel');
+  fillYears($('pubYear'), pubDocs);
+  const list = pubDocs.filter(d => docYear(d) === $('pubYear').value);
   if (!pubDocs.length) { sel.innerHTML = '<option value="">এখনো কোনো ফলাফল প্রকাশ হয়নি</option>'; return; }
-  sel.innerHTML = '<option value="">শ্রেণি নির্বাচন করুন</option>' + pubDocs.map(d => `<option value="${esc(d.id)}">${d.published === true ? '' : '🔒 (অপ্রকাশিত) '}${esc(d.title || 'ফলাফল')}</option>`).join('');
-  sel.value = selectId && pubDocs.some(d => d.id === selectId) ? selectId : (curPubId && pubDocs.some(d => d.id === curPubId) ? curPubId : '');
+  sel.innerHTML = '<option value="">শ্রেণি নির্বাচন করুন</option>' + list.map(d => `<option value="${esc(d.id)}">${d.published === true ? '' : '🔒 (অপ্রকাশিত) '}${esc(d.title || 'ফলাফল')}</option>`).join('');
+  sel.value = selectId && list.some(d => d.id === selectId) ? selectId : (curPubId && list.some(d => d.id === curPubId) ? curPubId : '');
 }
 async function loadPublished(id) {
   const d = pubDocs.find(x => x.id === id); if (!d) return false;
@@ -1856,6 +1939,7 @@ function startList() {
     fillSelect(); fillLookup();
   }, e => { console.error(e); $('pubSel').innerHTML = '<option value="">লোড করা যায়নি</option>'; msg('❌ তালিকা লোড করা যায়নি: ' + (e.code || '') + ' ' + (e.message || '')); });
 }
+$('pubYear').addEventListener('change', () => fillSelect());
 $('pubSel').addEventListener('change', e => e.target.value && loadPublished(e.target.value));
 
 /* ---------- লগইন ছাড়া: শ্রেণি + রোল দিয়ে ১টি ট্রান্সক্রিপ্ট ---------- */
@@ -1867,7 +1951,8 @@ function clearLook() {
 function fillLookup() {
   const sel = $('lkCls'); if (!sel) return;
   const keep = sel.value, seen = new Set(), order = [...$('cls').options].map(o => clsKey(o.value)).filter(Boolean);
-  pubDocs.forEach(d => { if (d.published !== true) return; const c = docCls(d); if (c) seen.add(c); });
+  fillYears($('lkYear'), pubDocs.filter(d => d.published === true));
+  pubDocs.forEach(d => { if (d.published !== true || docYear(d) !== $('lkYear').value) return; const c = docCls(d); if (c) seen.add(c); });
   const cs = [...seen].sort((a, b) => { const x = order.indexOf(a), y = order.indexOf(b); return (x < 0 ? 999 : x) - (y < 0 ? 999 : y) || a.localeCompare(b, 'bn'); });
   sel.innerHTML = '<option value="">শ্রেণি নির্বাচন করুন</option>' + cs.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join('');
   if (cs.includes(keep)) sel.value = keep;
@@ -1875,7 +1960,7 @@ function fillLookup() {
   fillLookExam();
 }
 function fillLookExam() {
-  const c = $('lkCls').value, ex = $('lkExam'), ms = c ? pubDocs.filter(d => d.published === true && docCls(d) === c) : [];
+  const c = $('lkCls').value, ex = $('lkExam'), ms = c ? pubDocs.filter(d => d.published === true && docYear(d) === $('lkYear').value && docCls(d) === c) : [];
   const keep = ex.value;
   ex.innerHTML = ms.map(d => `<option value="${esc(d.id)}">${esc(d.title || 'ফলাফল')}</option>`).join('');
   if (ms.some(d => d.id === keep)) ex.value = keep;
@@ -1885,7 +1970,7 @@ async function lookupResult() {
   const c = $('lkCls').value, roll = num($('lkRoll').value);
   if (!c) { msg('আগে শ্রেণি নির্বাচন করুন।'); return; }
   if (roll == null || !Number.isInteger(roll) || roll <= 0) { msg('সঠিক রোল নম্বর দিন।'); return; }
-  const ms = pubDocs.filter(d => d.published === true && docCls(d) === c);
+  const ms = pubDocs.filter(d => d.published === true && docYear(d) === $('lkYear').value && docCls(d) === c);
   const d = ms.find(x => x.id === $('lkExam').value) || ms[0];
   if (!d) { msg('এই শ্রেণির ফলাফল এখনো প্রকাশ হয়নি।'); return; }
   const btn = $('lkGo'); btn.disabled = true;
@@ -1899,6 +1984,7 @@ async function lookupResult() {
   } else clearLook();
   btn.disabled = false;
 }
+$('lkYear').addEventListener('change', () => { fillLookup(); clearLook(); msg(''); });
 $('lkCls').addEventListener('change', () => { fillLookExam(); clearLook(); msg(''); });
 $('lkExam').addEventListener('change', () => { clearLook(); msg(''); });
 $('lkRoll').addEventListener('input', () => { clearLook(); msg(''); });
