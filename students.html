@@ -400,7 +400,7 @@ function buildAtt(){
     }
   });
 }
-function shiftY(n){ if (rcId && !auth.currentUser) return; Y += n; att = {}; attDocs = []; asDocs = []; coDocs = []; attDirty = true; render(); if (rcId) openRC(rcId); loadAtt(); }
+function shiftY(n){ if (rcId && !auth.currentUser) return; Y += n; att = {}; attDocs = []; asDocs = []; coDocs = []; attDirty = true; if (rcId && !pfId && !rawS.some(s => s.id === rcId && atY(s))) closeRC(); mergeS(); if (rcId) openRC(rcId); loadAtt(); }
 function tg(id, t){ openId[id] = openId[id] === t ? null : t; render(); }
 function tags(id){
   const x = att[id], ta = x ? x.ta : 0, tl = x ? x.tl : 0, o = openId[id];
@@ -415,9 +415,16 @@ function monthsGrid(id){
   }).join('') + '</div>';
 }
 
+const BASE_Y = 2026;   // যাদের সাল দেওয়া নেই তারা এই সালের
+// বাছাই করা সালে ছাত্রটি যে শ্রেণি/রোলে ছিল; ওই সালে না থাকলে null
+function atY(s){
+  const h = s.hist && s.hist[Y];
+  return h ? {...s, class: h.class, roll: h.roll} : ((+s.year || BASE_Y) === Y ? s : null);
+}
+const priv = s => auth.currentUser ? {...s, phone: s.phone || ''} : {...s, phone: '', photo: ''};
+const stu = id => students.find(x => x.id === id) || rawS.filter(x => x.id === id).map(priv)[0];
 function mergeS(){
-  const u = !!auth.currentUser;
-  students = rawS.map(s => ({...s, phone: u ? (s.phone || '') : '', photo: u ? s.photo : ''}));   // লগইন ছাড়া ছবি/মোবাইল নেই
+  students = rawS.map(atY).filter(Boolean).map(priv);   // লগইন ছাড়া ছবি/মোবাইল নেই
   render();
 }
 auth.onAuthStateChanged(u => {
@@ -551,7 +558,7 @@ function rcFeedback(al, x, tot, pct){
 }
 function openRC(id){
   if (attBlocked) { showMsg('🔒 রিপোর্ট কার্ড দেখতে লগইন করুন', 'err'); return; }
-  const s = students.find(x => x.id === id); if (!s) return;
+  const s = stu(id); if (!s) return;
   if (attDirty) buildAtt();
   const wasHidden = $('rcm').classList.contains('hide');
   const keep = wasHidden ? 0 : $('rcm').scrollTop;
@@ -721,7 +728,7 @@ function cvDraw(x, im, X, Y, w, h, cover){
   x.save(); x.beginPath(); x.rect(X, Y, w, h); x.clip(); x.drawImage(im, X + (w - dw) / 2, Y + (h - dh) / 2, dw, dh); x.restore();
 }
 async function shareCardImg(){
-  const id = rcId, s = students.find(z => z.id === id); if (!s) return;
+  const id = rcId, s = stu(id); if (!s) return;
   if (attDirty) buildAtt();
   showMsg('⏳ ছবি তৈরি হচ্ছে…', 'ok');
   try {
@@ -851,7 +858,7 @@ window.addEventListener('unhandledrejection', ev => fail(ev.reason));
 // ===== শিক্ষার্থীর প্রোফাইল পেজ (#s=আইডি) =====
 var pfId = null, listY = 0;
 function drawProfile(){
-  const t = students.find(x => x.id === pfId), li = !!auth.currentUser;
+  const t = stu(pfId), li = !!auth.currentUser;
   if (!t) { $('pf').innerHTML = '<div class="mu" style="text-align:center;padding:20px">' + (students.length ? 'শিক্ষার্থী পাওয়া যায়নি' : 'লোড হচ্ছে...') + '</div>'; $('rcm').classList.add('hide'); return; }
   document.title = t.name + ' — প্রোফাইল';
   const tel = li ? telNum(t.phone) : '', wa = li ? waNum(t.phone) : '';
