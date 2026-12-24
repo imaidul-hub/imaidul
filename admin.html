@@ -88,6 +88,12 @@ input.rm-in.bad{border-color:var(--er);background:rgba(220,38,38,.08)}
 .rmab{display:inline-block;font-size:11px;font-weight:700;background:#fee2e2;color:var(--er);border-radius:999px;padding:1px 7px}
 .rm3 .rmc,.rm3 input.rm-in{width:46px}.rm3 .rmt{width:44px}
 .login{max-width:380px;margin:40px auto}
+.pwbox{position:relative}
+.pwbox input{padding-right:48px}
+.pwbox button{position:absolute;right:2px;top:50%;transform:translateY(-50%);width:44px;height:40px;display:flex;align-items:center;justify-content:center;background:none;border:0;padding:0;color:var(--mu);cursor:pointer;border-radius:8px}
+.pwbox button[aria-pressed="true"]{color:var(--pr)}
+.pwbox .off,.pwbox button[aria-pressed="true"] .on{display:none}
+.pwbox button[aria-pressed="true"] .off{display:block}
 </style>
 <style id="sl-css">
 #sl{position:fixed;inset:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;background:#f4f8f5;transition:opacity .45s ease,visibility .45s ease}
@@ -118,7 +124,13 @@ body.sl-leave{opacity:0;transition:opacity .18s ease}
   <div id="login" class="card login">
     <h3 style="margin-top:0">🔐 অ্যাডমিন লগইন</h3>
     <input id="em" type="email" placeholder="ইমেইল" autocomplete="username">
-    <input id="pw" type="password" placeholder="পাসওয়ার্ড" autocomplete="current-password" onkeydown="if(event.key==='Enter')login()">
+    <div class="pwbox">
+      <input id="pw" type="password" placeholder="পাসওয়ার্ড" autocomplete="current-password" onkeydown="if(event.key==='Enter')login()">
+      <button type="button" aria-label="পাসওয়ার্ড দেখান" aria-pressed="false" onclick="togglePw(this)">
+        <svg class="on" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg>
+        <svg class="off" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/><path d="M3 3l18 18"/></svg>
+      </button>
+    </div>
     <button class="act" onclick="login()">লগইন</button>
     <button class="act sec" onclick="reset()">পাসওয়ার্ড ভুলে গেছেন?</button>
     <div id="msg" class="mu"></div>
@@ -668,6 +680,12 @@ window.addEventListener('error', ev => {
 });
 
 
+function togglePw(b){
+  const show = $('pw').type === 'password';
+  $('pw').type = show ? 'text' : 'password';
+  b.setAttribute('aria-pressed', show);
+  b.setAttribute('aria-label', show ? 'পাসওয়ার্ড লুকান' : 'পাসওয়ার্ড দেখান');
+}
 function login(){
   $('msg').textContent = 'অপেক্ষা করুন...';
   auth.signInWithEmailAndPassword($('em').value.trim(), $('pw').value)
