@@ -2479,6 +2479,14 @@ function rsPrintResult(f){
   const shown = ['report', 'students', 'admit', 'trans'].map(id => doc.getElementById(id)).filter(e => e && win.getComputedStyle(e).display !== 'none');
   if (!shown.length) return false;
   rsPrintClean();
+  const exT = ((doc.getElementById('exam') || {}).textContent || '').trim();
+  const clT = ((doc.getElementById('cls') || {}).value || '').trim();
+  let rsName = exT || 'ফলাফল';
+  if (clT && rsName.indexOf(clT) < 0) rsName = clT + ' ' + rsName;
+  rsName = rsName.replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, '_');
+  window.__rsTitle = window.__rsTitle || document.title;
+  document.title = rsName; // ব্রাউজারে PDF-এর নাম
+  setTimeout(() => { document.title = window.__rsTitle; }, 60000);
   const table = shown.some(e => e.id === 'report');
   let pz = '1';
   if (table) {
@@ -2503,7 +2511,7 @@ function rsPrintResult(f){
   const imgs = [...root.querySelectorAll('img')].filter(i => !i.complete).map(i => new Promise(r => { i.onload = i.onerror = r; }));
   Promise.race([Promise.all(imgs), new Promise(r => setTimeout(r, 2500))]).then(() => {
     document.documentElement.classList.add('rs-printing');
-    if (window.AndroidPrint && typeof window.AndroidPrint.print === 'function') window.AndroidPrint.print(); else window.print();
+    if (window.AndroidPrint && typeof window.AndroidPrint.printNamed === 'function') window.AndroidPrint.printNamed(rsName); else if (window.AndroidPrint && typeof window.AndroidPrint.print === 'function') window.AndroidPrint.print(); else window.print();
     // প্রিন্ট ডায়ালগ বন্ধ হয়ে ফিরে এসে প্রথম ট্যাপে পরিষ্কার
     setTimeout(() => document.addEventListener('pointerdown', rsPrintClean, { once: true, capture: true }), 1500);
   });
@@ -2758,7 +2766,7 @@ function rsmPrint(){
   const onVis = () => { if (document.hidden) seenHidden = true; else if (seenHidden) setTimeout(release, 300); };
   document.addEventListener('visibilitychange', onVis);
   setTimeout(() => {
-    if (window.AndroidPrint && typeof window.AndroidPrint.print === 'function') window.AndroidPrint.print(); else window.print();
+    if (window.AndroidPrint && typeof window.AndroidPrint.printNamed === 'function') window.AndroidPrint.printNamed(document.title); else if (window.AndroidPrint && typeof window.AndroidPrint.print === 'function') window.AndroidPrint.print(); else window.print();
     setTimeout(() => document.addEventListener('pointerdown', release, {once: true, capture: true}), 4000);
   }, 150);
 }
@@ -3174,7 +3182,8 @@ const ovScript = src => new Promise((ok, no) => { const t = document.createEleme
 function ovFileName(){
   const who = ovMode === 1 ? $('ovL').value + ' স্তর' : ($('ovC').value || 'সব শ্রেণি');
   const now = new Date(), two = n => String(n).padStart(2, '0');
-  return [['A+ সনদ', 'সামগ্রিক মেধা সনদ', 'শ্রেণি মেধা সনদ'][ovMode], who, ovMode === 2 ? ($('ovN').value === '2' ? '১ম-২য়' : '১ম-৩য়') : '', ovExam,
+  const one = ovTop.length === 1 ? ovTop[0] : null; // একজন হলে শিক্ষার্থীর নাম
+  return [one ? one.name : '', ['A+ সনদ', 'সামগ্রিক মেধা সনদ', 'শ্রেণি মেধা সনদ'][ovMode], one ? one.cls + '_রোল-' + bn(one.roll) : who, ovMode === 2 ? ($('ovN').value === '2' ? '১ম-২য়' : '১ম-৩য়') : '', ovExam,
     `${two(now.getDate())}-${two(now.getMonth() + 1)}-${now.getFullYear()}_${two(now.getHours())}${two(now.getMinutes())}`]
     .filter(Boolean).join('_').replace(/[\\/:*?"<>|]+/g, '-').replace(/\s+/g, '-') + '.pdf';
 }
@@ -3221,7 +3230,7 @@ function ovPrint(){
   const wait = [...host.shadowRoot.querySelectorAll('img')].filter(i => !i.complete).map(i => new Promise(r => { i.addEventListener('load', r); i.addEventListener('error', r); }));
   Promise.race([Promise.all(wait), new Promise(r => setTimeout(r, 2500))]).then(() => {
     document.documentElement.classList.add('rs-printing');
-    if (window.AndroidPrint && typeof window.AndroidPrint.print === 'function') window.AndroidPrint.print(); else window.print();
+    if (window.AndroidPrint && typeof window.AndroidPrint.printNamed === 'function') window.AndroidPrint.printNamed(ovFileName().replace(/\.pdf$/, '')); else if (window.AndroidPrint && typeof window.AndroidPrint.print === 'function') window.AndroidPrint.print(); else window.print();
   });
 }
 </script>
