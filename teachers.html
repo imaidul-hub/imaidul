@@ -338,6 +338,7 @@ const RX_ASSTPROF = R('সহকারী(অধ্যাপক|প্রফে�
 const RX_LECT = R('প্রভা[ষস]ক|lecturer');
 const RX_LIB = R('গ্রন্থাগ[ার]*িক|লাইব্রেরিয়ান|librarian');
 const RX_PROF = R('অধ্যাপক|প্রফেসর|professor');
+const RX_ASSTTEACH = R('সহকারী(শিক্ষক|শিক্ষিকা)|সহঃ?(শিক্ষক|শিক্ষিকা)|assistantteacher');   // পদবিতে স্পষ্ট "সহকারী শিক্ষক"
 const RX_TEACH = R('সহকারী|সহকারি|সহঃ|শিক্ষক|শিক্ষিকা|মৌলভী|মৌলবী|মাওলানা|assistant|teacher');
 // একটি টেক্সট থেকে ক্যাটাগরি (না পেলে অন্যান্য)
 function catFromText(raw, loose){
@@ -370,6 +371,8 @@ function catOf(t){
     }
   }
   // পদবি শিক্ষক/অন্যান্য হলে, কোনো ঘরে "ইবতেদায়ী" থাকলে ইবতেদায়ীতে
+  // (পদবিতে স্পষ্ট "সহকারী শিক্ষক" থাকলে তাকে ইবতেদায়ীতে সরানো হবে না)
+  if (RX_ASSTTEACH.test(fold(dz))) return c;
   if (c === K('সহকারী শিক্ষক') || c === K('অন্যান্য')) {
     for (const k in t) { if (k !== 'id' && typeof t[k] === 'string' && (EBT.test(fold(t[k])) || QARI.test(fold(t[k])))) return K('ইবতেদায়ী'); }
   }
@@ -383,6 +386,16 @@ function groupByCat(arr){
   g.forEach(a => a.sort((x, y) => jd(x) < jd(y) ? -1 : jd(x) > jd(y) ? 1 : 0));
   return g;
 }
+// স্তরভিত্তিক তালিকা (অ্যাডমিন প্যানেলের "স্তর" ঘর অনুযায়ী); প্রতি স্তরের ভেতরে আগের মতো পদবি ও জ্যেষ্ঠতা ক্রম
+const LEVELS = ['প্রশাসন', 'আলিম ও ফাজিল', 'দাখিল', 'ইবতেদায়ী', 'অন্যান্য'];
+function groupByLevel(arr){
+  const sorted = groupByCat(arr).flat();
+  // আগে আলাদা "আলিম" বা "ফাজিল" সেভ হয়ে থাকলে যৌথ স্তরেই দেখাবে
+  const lv = t => ['আলিম', 'ফাজিল'].some(x => fold(t.level) === fold(x)) ? 'আলিম ও ফাজিল' : t.level;
+  const g = LEVELS.map(l => ({title: l === 'প্রশাসন' ? l : l + ' স্তর', list: sorted.filter(t => fold(lv(t)) === fold(l))}));
+  g.push({title: 'স্তর নির্ধারণ করা হয়নি', list: sorted.filter(t => !LEVELS.some(l => fold(lv(t)) === fold(l)))});
+  return g.filter(x => x.list.length);
+}
 function printTable(){
   if (!auth.currentUser) { $('ptbl').innerHTML = ''; return; }
   const dP = d => /^\d{4}-\d{2}-\d{2}$/.test(d || '') ? bn(d.slice(8, 10) + '/' + d.slice(5, 7) + '/' + d.slice(0, 4)) : '–';
@@ -390,8 +403,8 @@ function printTable(){
     const ph = normPhone(t.phone), ix = idxOf(t), ds = desigOf(t);
     return `<tr><td class="l">${esc(t.name)}</td><td>${esc(ds || '–')}</td><td>${ix !== '' ? bn(esc(ix)) : '–'}</td><td>${ph ? bn(ph) : '–'}</td><td>${dP(t.dob)}</td><td>${dP(t.joinDate)}</td><td>${dP(t.mpoDate)}</td></tr>`;
   };
-  const rows = groupByCat(teachers).map((arr, i) => arr.length
-    ? `<tr class="sh"><td colspan="7">${CATS[i]} (${bn(arr.length)} জন)</td></tr>` + arr.map(row).join('') : '').join('');
+  const rows = groupByLevel(teachers).map(g =>
+    `<tr class="sh"><td colspan="7">${g.title} (${bn(g.list.length)} জন)</td></tr>` + g.list.map(row).join('')).join('');
   $('ptbl').innerHTML = `<h3 style="text-align:center;margin:0 0 8px">শিক্ষকবৃন্দের তথ্য</h3>
     <table><thead><tr><th>নাম</th><th>পদবি</th><th>ইনডেক্স নং</th><th>মোবাইল নং</th><th>জন্ম তারিখ</th><th>যোগদান</th><th>প্রথম এমপিও</th></tr></thead><tbody>${rows}</tbody></table>`;
 }
@@ -418,8 +431,8 @@ function render(){
   };
   const head = `<thead><tr><th class="nm">নাম</th><th>পদবি</th><th>ইনডেক্স</th><th>মোবাইল</th>${li ? '<th>জন্ম তারিখ</th><th>যোগদান</th><th>প্রথম এমপিও</th><th>মিস</th><th>প্রক্সি</th>' : ''}<th>কল</th></tr></thead>`;
   $('list').innerHTML = list.length
-    ? `<div class="tw"><table class="tb">${head}<tbody>` + groupByCat(list).map((arr, i) => arr.length
-        ? `<tr class="sr"><td colspan="${NC}">${CATS[i]} <span>${bn(arr.length)} জন</span></td></tr>` + arr.map(row).join('') : '').join('') + '</tbody></table></div>'
+    ? `<div class="tw"><table class="tb">${head}<tbody>` + groupByLevel(list).map(g =>
+        `<tr class="sr"><td colspan="${NC}">${g.title} <span>${bn(g.list.length)} জন</span></td></tr>` + g.list.map(row).join('')).join('') + '</tbody></table></div>'
     : '<div class="empty">কোনো শিক্ষক পাওয়া যায়নি</div>';
   if (pfId) drawProfile();
 }

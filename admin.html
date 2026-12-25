@@ -254,6 +254,14 @@ body.sl-leave{opacity:0;transition:opacity .18s ease}
             <option>পরিচ্ছন্নতাকর্মী</option>
           </optgroup>
         </select>
+        <select id="tl">
+          <option value="">-- স্তর বেছে নিন --</option>
+          <option value="প্রশাসন">প্রশাসন</option>
+          <option value="আলিম ও ফাজিল">আলিম ও ফাজিল স্তর</option>
+          <option value="দাখিল">দাখিল স্তর</option>
+          <option value="ইবতেদায়ী">ইবতেদায়ী স্তর</option>
+          <option value="অন্যান্য">অন্যান্য স্তর</option>
+        </select>
         <select id="tcl"></select>
         <div class="mu">↑ শ্রেণি শিক্ষক (ঐচ্ছিক)</div>
         <div class="row2"><input id="ts" placeholder="বিষয়"><input id="tp" placeholder="মোবাইল"></div>
@@ -866,7 +874,7 @@ function startData(){
     loadProxies(); showCounts();
     $('tcount').textContent = '(মোট ' + bn(teachers.length) + ' জন)';
     $('tlist').innerHTML = teachers.map(t => `<div class="row" style="flex-direction:column;gap:2px">
-      <div>${okPhoto(t.photo) ? `<img src="${t.photo}" alt="" style="width:44px;height:44px;border-radius:50%;object-fit:cover;vertical-align:middle;margin-right:8px">` : ''}<b>${esc(t.name)}</b>${t.desig ? ' <span class="tag-d">'+esc(t.desig)+'</span>' : ''}${t.classOf ? '<div class="mu">🏫 শ্রেণি শিক্ষক: '+esc(t.classOf)+'</div>' : ''}<div class="mu">${esc(t.subject||'')} ${esc(t.phone||'')}${t.index ? ' • ইনডেক্স: ' + bn(esc(t.index)) : ''}</div>${(t.joinDate || t.mpoDate || t.dob) ? '<div class="mu">' + [t.dob ? '🎂 জন্ম: ' + dfmt(t.dob) : '', t.joinDate ? 'যোগদান: ' + dfmt(t.joinDate) : '', t.mpoDate ? 'প্রথম এমপিও: ' + dfmt(t.mpoDate) : ''].filter(Boolean).join(' • ') + '</div>' : ''}</div>
+      <div>${okPhoto(t.photo) ? `<img src="${t.photo}" alt="" style="width:44px;height:44px;border-radius:50%;object-fit:cover;vertical-align:middle;margin-right:8px">` : ''}<b>${esc(t.name)}</b>${t.desig ? ' <span class="tag-d">'+esc(t.desig)+'</span>' : ''}${t.level ? ' <span class="tag-d">'+esc(['আলিম','ফাজিল'].includes(t.level) ? 'আলিম ও ফাজিল' : t.level)+(t.level === 'প্রশাসন' ? '' : ' স্তর')+'</span>' : ''}${t.classOf ? '<div class="mu">🏫 শ্রেণি শিক্ষক: '+esc(t.classOf)+'</div>' : ''}<div class="mu">${esc(t.subject||'')} ${esc(t.phone||'')}${t.index ? ' • ইনডেক্স: ' + bn(esc(t.index)) : ''}</div>${(t.joinDate || t.mpoDate || t.dob) ? '<div class="mu">' + [t.dob ? '🎂 জন্ম: ' + dfmt(t.dob) : '', t.joinDate ? 'যোগদান: ' + dfmt(t.joinDate) : '', t.mpoDate ? 'প্রথম এমপিও: ' + dfmt(t.mpoDate) : ''].filter(Boolean).join(' • ') + '</div>' : ''}</div>
       <div style="display:flex;flex-wrap:wrap;gap:12px">${t.uid ? '<span class="mu">🔑 লগইন আছে</span> ' : `<button class="ed" onclick="loginFor('${t.id}')">🔑 লগইন</button>`}<button class="ed" onclick="editTeacher('${t.id}')">✏️ এডিট</button><button class="del" onclick="delTeacher('${t.id}')">মুছুন</button></div></div>`).join('')
       || '<div class="mu">কোনো শিক্ষক নেই</div>';
     loadRoutines();
@@ -905,7 +913,7 @@ function pickPhoto(inp, k){
 
 function saveTeacher(){
   if (busy) return showMsg('সেভ হচ্ছে, একটু অপেক্ষা করুন...');
-  const d = {name:$('tn').value.trim(), desig:$('td').value, classOf:$('tcl').value, subject:$('ts').value.trim(), phone:$('tp').value.trim(), index:$('ti').value.trim(), joinDate:$('tdj').value, mpoDate:$('tdm').value, dob:$('tdb').value};
+  const d = {name:$('tn').value.trim(), desig:$('td').value, level:$('tl').value, classOf:$('tcl').value, subject:$('ts').value.trim(), phone:$('tp').value.trim(), index:$('ti').value.trim(), joinDate:$('tdj').value, mpoDate:$('tdm').value, dob:$('tdb').value};
   if (!d.name) return showMsg('শিক্ষকের নাম দিন');
   if (teachers.some(t => t.id !== editT && t.name === d.name && (t.phone||'') === d.phone)) return showMsg('এই নাম ও মোবাইলের শিক্ষক আগে থেকেই আছে');
   if (d.classOf) { const o = teachers.find(t => t.id !== editT && t.classOf === d.classOf); if (o) return showMsg(d.classOf + '-এর শ্রেণি শিক্ষক হিসেবে ' + o.name + ' আগে থেকেই আছেন'); }
@@ -918,12 +926,12 @@ function saveTeacher(){
 }
 function editTeacher(id){
   const t = teachers.find(x => x.id === id); if (!t) return;
-  editT = id; $('tn').value = t.name||''; $('td').value = t.desig||''; $('tcl').value = t.classOf||''; $('ts').value = t.subject||''; $('tp').value = t.phone||''; $('ti').value = t.index||''; $('tdj').value = t.joinDate||''; $('tdm').value = t.mpoDate||''; $('tdb').value = t.dob||''; resetPhoto('t', t.photo);
+  editT = id; $('tn').value = t.name||''; $('td').value = t.desig||''; $('tl').value = ['আলিম','ফাজিল'].includes(t.level) ? 'আলিম ও ফাজিল' : t.level||''; $('tcl').value = t.classOf||''; $('ts').value = t.subject||''; $('tp').value = t.phone||''; $('ti').value = t.index||''; $('tdj').value = t.joinDate||''; $('tdm').value = t.mpoDate||''; $('tdb').value = t.dob||''; resetPhoto('t', t.photo);
   $('th').textContent = '✏️ শিক্ষকের তথ্য এডিট'; $('tbtn').textContent = '✅ আপডেট করুন'; $('tcan').classList.remove('hide');
   $('tn').scrollIntoView({behavior:'smooth', block:'center'});
 }
 function cancelT(){
-  editT = null; $('tn').value = $('ts').value = $('tp').value = $('ti').value = $('tdj').value = $('tdm').value = $('tdb').value = ''; $('td').value = ''; $('tcl').value = ''; resetPhoto('t');
+  editT = null; $('tn').value = $('ts').value = $('tp').value = $('ti').value = $('tdj').value = $('tdm').value = $('tdb').value = ''; $('td').value = ''; $('tl').value = ''; $('tcl').value = ''; resetPhoto('t');
   $('th').textContent = 'নতুন শিক্ষক যোগ করুন'; $('tbtn').textContent = 'শিক্ষক সংরক্ষণ'; $('tcan').classList.add('hide');
 }
 function delTeacher(id){
