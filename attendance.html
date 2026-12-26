@@ -98,6 +98,13 @@ body.sl-leave{opacity:0;transition:opacity .18s ease}
       <select id="cl"></select>
     </div>
 
+    <div id="off" class="card hide" style="text-align:center;border:2px solid #dc2626;padding:22px 12px">
+      <div style="font-size:40px">🏖️</div>
+      <b id="offT" style="display:block;font-size:22px;color:#dc2626"></b>
+      <div id="offR"></div>
+      <div class="mu">এই দিনে হাজিরা নেওয়া হবে না।</div>
+    </div>
+
     <div id="box" class="hide">
       <div class="sum">
         <div class="p"><b id="cP">০</b>উপস্থিত</div>
@@ -177,10 +184,31 @@ var teachers = [], students = [], me = null, isAdmin = false, uT = null, uS = nu
 var marks = {}, saved = false, dirty = false, curKey = '', saving = false, loadSeq = 0;
 
 const canEdit = () => isAdmin || (!!me && me.classOf === $('cl').value);
-const stuOf = c => students.filter(s => s.class === c).sort((a,b) => (+a.roll||0) - (+b.roll||0));
+// বাছাই করা তারিখের সাল অনুযায়ী ছাত্র তালিকা (অ্যাডমিন প্যানেলের প্রোমোশন নিয়ম)
+const BASE_Y = 2026;   // যাদের সাল দেওয়া নেই তারা এই সালের
+const stuY = s => +s.year || BASE_Y;
+const selY = () => +($('dt').value || today()).slice(0, 4);
+const inYear = (s, y) => s.hist && s.hist[y] ? {...s, class: s.hist[y].class, roll: s.hist[y].roll} : stuY(s) === y ? s : null;
+const stuOf = c => { const y = selY(); return students.map(s => inYear(s, y)).filter(s => s && s.class === c).sort((a,b) => (+a.roll||0) - (+b.roll||0)); };
+// ছুটির তালিকা (অ্যাডমিনের holidays কালেকশন) ও সাপ্তাহিক বন্ধ (শুক্র, শনি)
+var hols = {}, uH = null;
+function closedInfo(d){
+  if (!d) return null;
+  if (d in hols) return hols[d] || 'ছুটি';
+  const w = new Date(d + 'T00:00:00').getDay();
+  return w === 5 || w === 6 ? 'সাপ্তাহিক বন্ধ (' + DAYS[w] + ')' : null;
+}
+function paint(){
+  const c = $('cl').value, d = $('dt').value, r = closedInfo(d), off = r !== null;
+  $('off').classList.toggle('hide', !off);
+  if (off) { $('offT').textContent = d === today() ? 'আজ বন্ধ' : bn(d.split('-').reverse().join('/')) + ' তারিখে বন্ধ'; $('offR').textContent = r; }
+  $('box').classList.toggle('hide', !c || off);
+  $('hint').classList.toggle('hide', !!c || off);
+}
 const keyOf = (d, c) => d + '_' + ALL.indexOf(c);
 
 auth.onAuthStateChanged(u => {
+  if (uH) { uH(); uH = null; } hols = {};
   if (uT) { uT(); uT = null; } if (uS) { uS(); uS = null; }
   teachers = []; students = []; me = null; marks = {}; dirty = false; curKey = '';
   $('need').classList.toggle('hide', !!u);
@@ -189,6 +217,10 @@ auth.onAuthStateChanged(u => {
   $('dt').value = today();
   if (!isAdmin) $('dt').max = today(); else $('dt').removeAttribute('max');
   if (u) {
+    uH = db.collection('holidays').onSnapshot(s => {
+      hols = {}; s.docs.forEach(d => hols[d.id] = d.data().reason || '');
+      paint();
+    }, fail);
     uS = db.collection('students').onSnapshot(s => {
       students = s.docs.map(d => ({id:d.id, ...d.data()}));
       render();
@@ -214,8 +246,7 @@ function setup(){
 
 async function load(){
   const c = $('cl').value, d = $('dt').value;
-  $('box').classList.toggle('hide', !c);
-  $('hint').classList.toggle('hide', !!c);
+  paint();
   marks = {}; saved = false; dirty = false; curKey = '';
   if (!c || !d) { render(); return; }
   const seq = ++loadSeq, key = keyOf(d, c);
@@ -280,6 +311,7 @@ function save(){
   if (saving) return;
   if (!auth.currentUser) return showMsg('হাজিরা দিতে লগইন করুন');
   if (!c || !d) return showMsg('শ্রেণি ও তারিখ বেছে নিন');
+  if (closedInfo(d) !== null) return showMsg('এই দিন বন্ধ, হাজিরা নেওয়া যাবে না');
   if (!isAdmin && (!me || me.classOf !== c)) return showMsg('শুধু আপনার শ্রেণির হাজিরা দিতে পারবেন');
   if (!isAdmin && d > today()) return showMsg('ভবিষ্যতের তারিখে হাজিরা দেওয়া যাবে না');
   const list = stuOf(c); if (!list.length) return;
