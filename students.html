@@ -116,7 +116,7 @@ h3{margin:0 0 6px}
 #rcm .rh h2{margin:0;padding:0;border:0;font-size:22px;line-height:1.25;font-weight:700;color:#1b1b3a}
 #rcm .rh .tt{display:inline-block;margin-top:6px;padding:3px 30px;border-top:1px solid #888;border-bottom:2px solid #555;font-size:15px;font-weight:600;color:#000}
 .pbtn{font:inherit;padding:10px;border-radius:10px;border:0;background:var(--pr);color:#fff;width:100%;margin-top:8px;cursor:pointer;font-weight:700}
-.rcbt{display:flex;gap:8px;margin-top:6px}
+.rcbt{display:flex;flex-wrap:nowrap;gap:6px;margin-top:6px}.rcbt .pbtn{flex:1;min-width:0;white-space:nowrap;padding:10px 2px;font-size:13px}
 
 /* ===== কমপ্যাক্ট টেবিল (চিকন রো) ===== */
 @media screen{
@@ -178,7 +178,6 @@ body.pv #pf{max-width:720px;margin:0 auto}
 .psec.pr0{margin-bottom:6px}
 }
 .rcatt{display:contents}
-@media screen{body.pv .rcatt{display:none}}
 @page{size:A4 portrait;margin:12mm 10mm}
 @media print{
 html,body{width:190mm;margin:0;padding:0}
@@ -223,6 +222,26 @@ body.rc-open #rcm textarea{border:1px solid #000;color:#000}
 body.rc-open #rcm .sig span{border-top-color:#000}
 body.rc-open #rcm .rcs div{border:1px solid #000;background:none;color:#000}
 }
+/* শিক্ষার্থীর আলাদা পেজ: PDF রিপোর্ট কার্ডের মতো সাদা কাগজের ফরম্যাট */
+@media screen{
+body.pv #pf:not(.blk) .pfh1>.av,body.pv #pf:not(.blk) .pfh1>h2,body.pv #pf:not(.blk) .pft,body.pv #pf:not(.blk) .pfc2>:not(.yr),body.pv #pf:not(.blk) .pr0{display:none}
+body.pv #rcm .rcp-only{display:block}
+body.pv #rcm .sheet{--card:#fff;--tx:#000;--bd:#000;background:#fff;color:#000;border-radius:4px;padding:12px}
+body.pv #rcm th{background:#e8e8e8}
+body.pv #rcm .sheet .mu{color:#333}
+/* প্রিন্টের মতো একই মাপ (১৯০ মিমি চওড়া), পুরো পাতা ছোট হয়ে স্ক্রিনে ধরে */
+body.pv #rcm .sheet{box-sizing:border-box;width:718px;max-width:none;zoom:var(--s,1);font-size:12px;line-height:1.35}
+body.pv #rcm table{margin:3px 0 6px;font-size:12px}
+body.pv #rcm th,body.pv #rcm td{padding:2.5px 4px}
+body.pv #rcm table.att th,body.pv #rcm table.att td{padding:2px 1px;font-size:10.5px}
+body.pv #rcm table.sm th,body.pv #rcm table.sm td{padding:1.5px 4px;font-size:11.5px}
+body.pv #rcm table.xs th,body.pv #rcm table.xs td{padding:1px 3px;font-size:10.5px}
+body.pv #rcm table.xxs th,body.pv #rcm table.xxs td{padding:.5px 2px;font-size:9.5px}
+body.pv #rcm .two table{margin:0}
+body.pv #rcm .rcs div{border:1px solid #000;background:none;color:#000}
+body.pv #rcm .sig{margin-top:24px}
+body.pv #rcm .rcbt,body.pv #rcm .rcb{zoom:calc(1 / var(--s,1))}
+}
 </style>
 <style id="sl-css">
 #sl{position:fixed;top:0;right:0;bottom:0;left:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;background:#f4f8f5;transition:opacity .45s ease,visibility .45s ease}
@@ -255,11 +274,9 @@ body.sl-leave{opacity:0;transition:opacity .18s ease}
       <div class="yr"><button onclick="shiftY(-1)">◀</button><b id="yl"></b><button onclick="shiftY(1)">▶</button></div>
       <select id="fc"></select>
       <input id="q" placeholder="🔍 এই শ্রেণিতে নাম, রোল বা মোবাইল দিয়ে খুঁজুন">
-      <div class="row2">
-        <button class="act sec" onclick="doPrint()">🖨️ প্রিন্ট করুন</button>
-        <button class="act sec" onclick="shareClassImg()">🖼️ ছবি শেয়ার</button>
+      <div class="rcbt">
+        <button class="pbtn" onclick="doPrint()">🖨️ প্রিন্ট</button><button class="pbtn" onclick="downloadClassPdf(false)">⬇️ ডাউনলোড</button><button class="pbtn" onclick="downloadClassPdf(true)">📤 PDF শেয়ার</button>
       </div>
-      <button class="act sec" onclick="downloadClassPdf()" style="width:100%">⬇️ PDF ডাউনলোড</button>
     </div>
     <div id="ptbl"></div>
     <div id="list"><div class="mu" style="text-align:center;padding:14px">👆 তালিকা দেখতে উপর থেকে শ্রেণি বেছে নিন</div></div>
@@ -502,7 +519,10 @@ var rcFb = '', LOGO_DU = '';
   } catch (e) {} };
   im.src = 'logo.jpg';
 })();
-function rcFit(){ const t = $('rcN'); if (t) { t.style.height = 'auto'; t.style.height = (t.scrollHeight + 2) + 'px'; } }
+// আলাদা পেজে পাতাটি স্ক্রিনের চওড়ার সাথে মেলানো
+function pvFit(){ const sh = $('rcm').querySelector('.sheet'); if (sh && pfId && $('rcm').clientWidth) sh.style.setProperty('--s', Math.min(1, ($('rcm').clientWidth - 12) / 718)); }
+window.addEventListener('resize', pvFit);
+function rcFit(){ pvFit(); const t = $('rcN'); if (t) { t.style.height = 'auto'; t.style.height = (t.scrollHeight + 2) + 'px'; } }
 // শিক্ষক নিজে লিখলে/বদলালে তবেই সেভ হয়; না বদলালে মন্তব্যে সবসময় সর্বশেষ স্বয়ংক্রিয় ফিডব্যাক বসে
 function rcCalc(){
   if (!rcId || !auth.currentUser) return;
@@ -609,7 +629,7 @@ function openRC(id){
     <b>মন্তব্য</b> ${pub ? '' : '<button class="rcb rcno" onclick="rcAuto()">🔄 স্বয়ংক্রিয় ফিডব্যাক বসান</button>'}
     <textarea id="rcN" rows="2" ${pub ? 'readonly' : ''} oninput="rcCalc()">${esc(shown)}</textarea>
     <div class="sig"><span>শ্রেণি শিক্ষকের স্বাক্ষর</span></div>
-    <div class="rcbt rcno"><button class="pbtn" onclick="doPrint()">🖨️ প্রিন্ট</button><button class="pbtn" onclick="shareCardImg()">🖼️ ছবি শেয়ার</button></div>
+    <div class="rcbt rcno"><button class="pbtn" onclick="doPrint()">🖨️ প্রিন্ট</button><button class="pbtn" onclick="cardPdf(false)">⬇️ ডাউনলোড</button><button class="pbtn" onclick="cardPdf(true)">📤 PDF শেয়ার</button></div>
   </div>`;
   $('rcm').classList.remove('hide');
   document.body.classList.add('rc-open');
@@ -697,29 +717,6 @@ function shareCanvas(c, fname){
 }
 const nextPaint = () => new Promise(r => setTimeout(r, 30));
 
-// ---- শ্রেণির হাজিরা তালিকা ----
-async function shareClassImg(){
-  const fc = $('fc').value; if (!fc) return showMsg('আগে শ্রেণি বেছে নিন', 'err');
-  const list = students.filter(s => s.class === fc).sort((a, b) => (+a.roll || 0) - (+b.roll || 0));
-  if (!list.length) return showMsg('কোনো ছাত্র/ছাত্রী নেই', 'err');
-  if (attDirty) buildAtt();
-  showMsg('⏳ ছবি তৈরি হচ্ছে…', 'ok'); await nextPaint();
-  try {
-    const W = 794, P = 30, TW = W - P * 2, pc = [11, 31, 20, 14, 11, 13];
-    const cols = pc.map((p, i) => ({w: TW * p / 100, al: i === 1 ? 'l' : 'c'}));
-    const rows = list.map(s => { const a = att[s.id] || {tp: 0, tl: 0, ta: 0};
-      return [bn(s.roll || '–'), s.name || '', s.phone ? bn(s.phone) : '–', bn(a.tp), bn(a.tl), bn(a.ta)]; });
-    const c = cvRender(W, x => {
-      x.textBaseline = 'middle'; x.textAlign = 'center'; x.fillStyle = '#000';
-      let y = P; x.font = '700 24px ' + SF; x.fillText(fc + ' — ছাত্র/ছাত্রীর হাজিরা', W / 2, y + 14); y += 34;
-      x.font = '500 16px ' + SF; x.fillText(bn(Y) + ' সাল (জানুয়ারি – ডিসেম্বর)', W / 2, y + 10); y += 30;
-      y = cvTable(x, P, y, cols, ['রোল', 'নাম', 'মোবাইল নম্বর', 'মোট উপস্থিত', 'ছুটি', 'অনুপস্থিত'], rows, {fs: 16});
-      return y + P;
-    });
-    shareCanvas(c, 'hajira-' + Y);
-  } catch (e) { console.error(e); showMsg('ছবি তৈরি করা যায়নি', 'err'); }
-}
-
 function rsA85(u8){
   const out = [];
   for (let i = 0; i < u8.length; i += 4) {
@@ -774,8 +771,31 @@ function rsBuildPdf(rec){
     + 'trailer\n<< /Size ' + (objs.length + 1) + ' /Root 1 0 R >>\nstartxref\n' + xr + '\n%%EOF\n';
   return out;
 }
+function savePdf(name, pdf){
+  const AB = window.AndroidPrint;
+  if (AB) {
+    // অ্যাপে saveFile ব্রিজ না থাকলে প্রিন্ট ডায়ালগ খোলে, সেখান থেকে "PDF হিসেবে সেভ" করা যায়
+    if (typeof AB.saveFile !== 'function') { showMsg('প্রিন্ট ডায়ালগ থেকে "PDF হিসেবে সেভ করুন" বেছে নিন', 'ok'); return doPrint(); }
+    AB.saveFile(name, pdf, 'application/pdf');
+  } else {
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([pdf], {type: 'application/pdf'}));
+    a.download = name; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  }
+  showMsg('✅ PDF ডাউনলোড হয়েছে', 'ok');
+}
+async function sharePdf(name, pdf){
+  const file = new File([pdf], name, {type: 'application/pdf'});
+  if (!window.AndroidPrint && navigator.canShare && navigator.canShare({files: [file]})) {
+    try { await navigator.share({files: [file]}); return; }
+    catch (e) { if (e && e.name === 'AbortError') return; console.error(e); }
+  }
+  // অ্যাপের ওয়েবভিউ থেকে সরাসরি PDF শেয়ার হয় না: আগে সেভ, তারপর সেখান থেকে শেয়ার
+  savePdf(name, pdf);
+  showMsg('PDF ডাউনলোড ফোল্ডারে রাখা হচ্ছে, সেখান থেকে শেয়ার করুন', 'ok');
+}
 // ---- শ্রেণির ছাত্র তথ্য: A4 পোর্ট্রেট, ন্যারো মার্জিন (১২.৭ মিমি) PDF ----
-async function downloadClassPdf(){
+async function downloadClassPdf(share){
   const fc = $('fc').value; if (!fc) return showMsg('আগে শ্রেণি বেছে নিন', 'err');
   const list = students.filter(s => s.class === fc).sort((a, b) => (+a.roll || 0) - (+b.roll || 0));
   if (!list.length) return showMsg('কোনো ছাত্র/ছাত্রী নেই', 'err');
@@ -811,17 +831,7 @@ async function downloadClassPdf(){
       return [{d: c.toDataURL('image/jpeg', .92), x: 0, y: 0, w: 210, h: 297}];
     });
     const pdf = rsBuildPdf({w: 210, h: 297, pages: imgs}), name = (fc + '_ছাত্র_তালিকা_' + bn(Y)).replace(/[\\\/:*?"<>|\s]+/g, '_') + '.pdf';
-    const AB = window.AndroidPrint;
-    if (AB) {
-      // অ্যাপে saveFile ব্রিজ না থাকলে প্রিন্ট ডায়ালগ খোলে, সেখান থেকে "PDF হিসেবে সেভ" করা যায়
-      if (typeof AB.saveFile !== 'function') { showMsg('প্রিন্ট ডায়ালগ থেকে "PDF হিসেবে সেভ করুন" বেছে নিন', 'ok'); return doPrint(); }
-      AB.saveFile(name, pdf, 'application/pdf');
-    } else {
-      const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([pdf], {type: 'application/pdf'}));
-      a.download = name; document.body.appendChild(a); a.click(); a.remove();
-      setTimeout(() => URL.revokeObjectURL(a.href), 5000);
-    }
-    showMsg('✅ PDF ডাউনলোড হয়েছে', 'ok');
+    await (share ? sharePdf(name, pdf) : savePdf(name, pdf));
   } catch (e) { console.error(e); showMsg('PDF তৈরি করা যায়নি', 'err'); }
 }
 
@@ -831,10 +841,10 @@ function cvDraw(x, im, X, Y, w, h, cover){
   const dw = im.naturalWidth * r, dh = im.naturalHeight * r;
   x.save(); x.beginPath(); x.rect(X, Y, w, h); x.clip(); x.drawImage(im, X + (w - dw) / 2, Y + (h - dh) / 2, dw, dh); x.restore();
 }
-async function shareCardImg(){
+async function cardPdf(share){
   const id = rcId, s = stu(id); if (!s) return;
   if (attDirty) buildAtt();
-  showMsg('⏳ ছবি তৈরি হচ্ছে…', 'ok');
+  showMsg('⏳ PDF তৈরি হচ্ছে…', 'ok');
   try {
     const hasPh = typeof s.photo === 'string' && s.photo.startsWith('data:image/');
     const [lg, ph] = await Promise.all([loadImg(LOGO_DU || 'logo.jpg'), hasPh ? loadImg(s.photo) : null]);
@@ -921,8 +931,12 @@ async function shareCardImg(){
       x.textAlign = 'center'; x.font = '500 14px ' + SF; x.fillText('শ্রেণি শিক্ষকের স্বাক্ষর', W - P - 95, y + 14);
       return y + 14 + P;
     });
-    shareCanvas(c, 'report-card-' + (String(s.roll || '').replace(/[^0-9A-Za-z]/g, '') || 'student') + '-' + Y);
-  } catch (e) { console.error(e); showMsg('ছবি তৈরি করা যায়নি', 'err'); }
+    // A4 পোর্ট্রেট, ন্যারো মার্জিন (১২.৭ মিমি), এক পাতায় ধরাতে দরকার হলে ছোট হয়
+    const ch = c.height * W / c.width, k = Math.min((210 - 25.4) / TW, (297 - 25.4) / (ch - P * 2));
+    const pdf = rsBuildPdf({w: 210, h: 297, pages: [[{d: c.toDataURL('image/jpeg', .92), x: (210 - W * k) / 2, y: 12.7 - P * k, w: W * k, h: ch * k}]]});
+    const name = (s.class + '_রোল_' + bn(s.roll || '') + '_রিপোর্ট_' + bn(Y)).replace(/[\\\/:*?"<>|\s]+/g, '_') + '.pdf';
+    await (share ? sharePdf(name, pdf) : savePdf(name, pdf));
+  } catch (e) { console.error(e); showMsg('PDF তৈরি করা যায়নি', 'err'); }
 }
 
 window.addEventListener('unhandledrejection', ev => fail(ev.reason));
@@ -965,6 +979,7 @@ function drawProfile(){
   const t = stu(pfId), li = !!auth.currentUser;
   if (!t) { $('pf').innerHTML = '<div class="mu" style="text-align:center;padding:20px">' + (students.length ? 'শিক্ষার্থী পাওয়া যায়নি' : 'লোড হচ্ছে...') + '</div>'; $('rcm').classList.add('hide'); return; }
   document.title = t.name + ' — প্রোফাইল';
+  $('pf').classList.toggle('blk', !!attBlocked);
   const tel = li ? telNum(t.phone) : '', wa = li ? waNum(t.phone) : '';
   const ph = typeof t.photo === 'string' && t.photo.startsWith('data:image/');
   const row = (k, v) => v ? `<tr><th>${k}</th><td>${v}</td></tr>` : '';
