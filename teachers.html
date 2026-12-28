@@ -131,13 +131,12 @@ body.rcp .rcs div{border:1px solid #000;background:none;color:#000}
 .rt.g td small{display:block;color:var(--mu);font-size:11px}
 .rt.g td.dn{font-weight:700;white-space:nowrap;background:rgba(15,122,74,.08)}
 .rt.g tr.today td{background:rgba(201,162,39,.16)}
-@page rtl{size:A4 landscape;margin:10mm}
 @media print{
 #rtm{display:none!important}
 body.rtp,html:has(body.rtp){width:auto!important}
 body.rtp .bar,body.rtp .wrap,body.rtp #ptbl,body.rtp .rcno{display:none!important}
 body.rtp #rtm{display:block!important;position:static;background:none;padding:0;overflow:visible}
-body.rtp #rtc{page:rtl;border:0;border-radius:0;padding:0;background:#fff;color:#000;max-width:none}
+body.rtp #rtc{border:0;border-radius:0;padding:0;background:#fff;color:#000;max-width:none}
 body.rtp .rch h3{color:#000}
 body.rtp .rcp-only{display:block!important}
 body.rtp .rtw{overflow:visible}
@@ -263,6 +262,39 @@ input{height:42px;padding:0 14px;border-radius:10px;font-size:15px}
 .rcs{margin:6px 0}
 }
 @media print{html{-webkit-filter:grayscale(1);filter:grayscale(1)}*,*::before,*::after{color:#000!important;text-shadow:none!important;box-shadow:none!important}.rt small,.mu{color:#333!important}}
+/* প্রোফাইলের রুটিন ও প্রক্সি টেবিল */
+.rt.tc{width:100%;overflow:visible}
+.rt.tc .bar-t{display:flex;align-items:center;justify-content:center;gap:12px;font-size:15px;font-weight:700}
+.rt.tc .bar-t button{font:inherit;font-size:13px;border:0;border-radius:8px;padding:4px 14px;background:rgba(255,255,255,.2);color:inherit;cursor:pointer}
+.rt.tc td.ft{padding:8px}
+@media print{.rt.tc{zoom:1!important;width:100%!important}.rt.tc td.ft>div{zoom:1!important}}
+.rt.tc td.ft .pbtn{margin:0;flex:1;font-size:13px;padding:0 6px}
+@media screen{
+.rt.tc th.ttl{background:#0b5c37;color:#fff;padding:9px 6px}
+.rt.tc tr.hd th{background:rgba(15,122,74,.14)}
+.rt.tc tr.grp th{text-align:left;font-size:13px}
+.rt.tc tr.miss th{background:rgba(200,60,50,.13);color:var(--tx)}
+.rt.tc tr.prx th{background:rgba(15,122,74,.26);color:var(--tx)}
+}
+.rt.tc tr:nth-child(even) td{background:rgba(15,122,74,.09)}
+/* ছবি, PDF ও প্রিন্টের সাধারণ লেআউট */
+.xp{width:100%;border-collapse:collapse;font-size:15px;line-height:1.4;color:#000}
+.xp th,.xp td{border:1px solid #444;padding:6px 4px;text-align:center;vertical-align:middle;background:#fff;color:#000}
+.xp tr:nth-child(even) td{background:#f2f2f2}
+.xp th{background:#e4e4e4;font-weight:700}
+.xp th.ttl{background:#fff;font-size:20px}
+.xp small{display:block;font-size:12px;color:#222}
+#prn{display:none}
+@media print{
+html:has(body.pimg){-webkit-filter:none!important;filter:none!important;width:auto!important;height:auto!important}
+html body.pimg{width:auto!important;height:auto!important;min-height:0!important;margin:0!important;padding:0!important;background:#fff}
+body.pimg::before,body.pimg::after{display:none!important}
+body.pimg>:not(#prn){display:none!important}
+body.pimg #prn{display:block;margin:0;padding:0}
+#prn img{display:block;width:100%;height:auto;max-height:265mm;object-fit:contain;object-position:top center;break-inside:avoid;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+.rt.g th.ttl small.tnm{display:block;font-size:12px;font-weight:500;color:inherit;white-space:normal}
+.xp th.ttl small.tnm{font-size:14px;font-weight:500}
 </style>
 </head>
 <body>
@@ -273,7 +305,7 @@ input{height:42px;padding:0 14px;border-radius:10px;font-size:15px}
   <div class="ctl">
   <div class="yr"><button onclick="shiftY(-1)">◀</button><b id="yl"></b><button onclick="shiftY(1)">▶</button></div>
   <input id="q" type="search" placeholder="🔍 নাম, বিষয় বা মোবাইল দিয়ে খুঁজুন" oninput="render()">
-  <button class="pbtn" onclick="document.body.classList.remove('rcp','rtp');doPrint()">🖨️ সব শিক্ষকের তথ্য প্রিন্ট করুন</button>
+  <button class="pbtn" onclick="clearPrn();document.body.classList.remove('rcp','rtp');doPrint()">🖨️ সব শিক্ষকের তথ্য প্রিন্ট করুন</button>
   </div>
   <div class="cnt" id="cnt"></div>
   <div id="ptbl"></div>
@@ -466,7 +498,23 @@ var rcId = null, rcMode = 'all';   // m = শুধু ক্লাস মিস
 const tName = id => { const x = teachers.find(z => z.id === id); return x ? x.name : (id ? String(id) : '–'); };
 function closeRC(){ rcId = null; document.body.classList.remove('rcp'); }
 const rcLabel = () => rcMode === 'm' ? 'ক্লাস মিসের তালিকা' : rcMode === 'p' ? 'প্রক্সির তালিকা' : 'রিপোর্ট কার্ড';
-function printRC(){ document.body.classList.add('rcp'); doPrint(); }
+function clearPrn(){ ['prn','prncss'].forEach(i => { const e = $(i); if (e) e.remove(); }); document.body.classList.remove('pimg'); }
+function printSimple(kind, btn){
+  const info = imgInfo(kind); if (!info) return;
+  return withBusy(btn, async () => {
+    const png = await getImage(kind, info);
+    clearPrn();
+    const img = new Image(); img.src = 'data:image/png;base64,' + await blobB64(png);
+    await img.decode();
+    const st = document.createElement('style'); st.id = 'prncss';
+    st.textContent = '@page{size:A4 portrait;margin:6mm}';
+    const box = document.createElement('div'); box.id = 'prn'; box.appendChild(img);
+    document.head.appendChild(st); document.body.appendChild(box); document.body.classList.add('pimg');
+    doPrint();
+  });
+}
+window.addEventListener('afterprint', clearPrn);
+window.addEventListener('hashchange', clearPrn);
 window.addEventListener('afterprint', () => document.body.classList.remove('rcp', 'rtp'));
 
 // ===== ছবি ডাউনলোড / ছবি শেয়ার =====
@@ -485,25 +533,23 @@ function imgInfo(kind){
 }
 async function makeImage(info){
   await loadH2C();
-  const src = $(info.el);
-  const tw = src.querySelector('.rt.g');
-  const w = Math.max(src.offsetWidth, tw ? tw.scrollWidth + 30 : 0);
-  const cv = await html2canvas(src, {
-    scale: 2, backgroundColor: '#ffffff', useCORS: true, logging: false, windowWidth: w + 20, width: w,
-    onclone: d => {
-      const m = d.getElementById(info.modal);
-      m.style.cssText = 'display:block;position:static;overflow:visible;background:none;padding:0;inset:auto';
-      const e = d.getElementById(info.el);
-      e.style.cssText = 'width:' + w + 'px;max-width:none;margin:0;border-radius:0;border:0;padding:14px;background:#fff;color:#17241c;'
-        + '--card:#fff;--tx:#17241c;--mu:#62736a;--pr:#0f7a4a;--pr2:#0b5c37;--bd:#dbe7df';
-      e.querySelectorAll('.rcno').forEach(x => x.remove());
-      e.querySelectorAll('.rcnm').forEach(x => { x.style.display = 'block'; x.style.fontWeight = '700'; });
-      e.querySelectorAll('.rtw').forEach(x => x.style.overflow = 'visible');
-    }
-  });
-  const blob = await new Promise(r => cv.toBlob(r, 'image/png'));
-  if (!blob) throw new Error('blob');
-  return blob;
+  const src = $(info.el).querySelector('table.rt');
+  if (!src) throw new Error('no table');
+  const tb = src.cloneNode(true);
+  tb.removeAttribute('style'); tb.className = 'xp';
+  tb.querySelectorAll('.rcno').forEach(x => x.remove());
+  tb.querySelectorAll('.grp th').forEach(x => x.textContent = x.textContent.replace(/[❌✅]\s*/g, ''));
+  const cols = Math.max(...[...tb.rows].map(r => [...r.cells].reduce((n, c) => n + c.colSpan, 0)));
+  const w = Math.max(640, cols * 125);   // কলাম যত বেশি, তত চওড়া; পরে A4-এর চওড়ায় ফিট হয়
+  const host = document.createElement('div');
+  host.style.cssText = 'position:absolute;left:-10000px;top:0;padding:2px;background:#fff;width:' + w + 'px';
+  host.appendChild(tb); document.body.appendChild(host);
+  try {
+    const cv = await html2canvas(host, {scale: 2, backgroundColor: '#ffffff', logging: false, windowWidth: w + 40});
+    const blob = await new Promise(r => cv.toBlob(r, 'image/png'));
+    if (!blob) throw new Error('blob');
+    return blob;
+  } finally { host.remove(); }
 }
 const blobB64 = blob => new Promise(r => { const f = new FileReader(); f.onload = () => r(String(f.result).split(',')[1]); f.readAsDataURL(blob); });
 function saveBlob(blob, fname){
@@ -514,30 +560,8 @@ function saveBlob(blob, fname){
 }
 async function withBusy(btn, fn){
   const old = btn.textContent; btn.disabled = true; btn.textContent = '⏳ অপেক্ষা করুন…';
-  try { await fn(); } catch (e) { console.error(e); alert('ছবি তৈরি করা যায়নি। ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করুন।'); }
+  try { await fn(); } catch (e) { console.error(e); alert('ফাইল তৈরি করা যায়নি। ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করুন।\n(' + (e && e.message || e) + ')'); }
   btn.disabled = false; btn.textContent = old;
-}
-function imgDownload(kind, btn){
-  const info = imgInfo(kind); if (!info) return;
-  return withBusy(btn, async () => {
-    const blob = await getImage(kind, info);
-    if (window.AndroidPrint && typeof AndroidPrint.saveImage === 'function') { AndroidPrint.saveImage(info.fname, await blobB64(blob)); return; }
-    saveBlob(blob, info.fname);
-  });
-}
-function imgShare(kind, btn){
-  const info = imgInfo(kind); if (!info) return;
-  return withBusy(btn, async () => {
-    const blob = await getImage(kind, info);
-    if (window.AndroidPrint && typeof AndroidPrint.shareImage === 'function') { AndroidPrint.shareImage(info.fname, await blobB64(blob)); return; }
-    const file = new File([blob], info.fname, {type: 'image/png'});
-    if (navigator.canShare && navigator.canShare({files: [file]})) {
-      try { await navigator.share({files: [file], title: info.title}); } catch (e) { if (e && e.name !== 'AbortError') throw e; }
-      return;
-    }
-    saveBlob(blob, info.fname);
-    alert('এই ডিভাইসে সরাসরি শেয়ার সম্ভব নয়, তাই ছবিটি ডাউনলোড করা হয়েছে। সেখান থেকে শেয়ার করুন।');
-  });
 }
 // ছবি আগে থেকেই তৈরি করে রাখা (ক্লিক করলেই সাথে সাথে পাওয়া যায়)
 var imgCache = {rc: null, rt: null}, preTimer = {};
@@ -561,7 +585,82 @@ function schedulePre(kind){
 }
 // পেজ খোলার পরেই লাইব্রেরি লোড হয়ে থাকবে
 window.addEventListener('load', () => setTimeout(() => loadH2C().catch(() => {}), 300));
-const imgBtns = kind => `<div class="rcno" style="display:flex;gap:6px"><button class="pbtn" style="font-size:12px;padding:5px 4px" onclick="imgDownload('${kind}',this)">🖼️ ছবি ডাউনলোড</button><button class="pbtn" style="font-size:12px;padding:5px 4px" onclick="imgShare('${kind}',this)">📤 ছবি শেয়ার</button><button class="pbtn" style="font-size:12px;padding:5px 4px" onclick="print${kind.toUpperCase()}()">🖨️ প্রিন্ট</button></div>`;
+const imgBtns = kind => `<div class="rcno" style="display:flex;gap:6px"><button class="pbtn" onclick="openSheet('share','${kind}')">📤 শেয়ার</button><button class="pbtn" onclick="openSheet('down','${kind}')">⬇️ ডাউনলোড</button><button class="pbtn" onclick="printSimple('${kind}',this)">🖨️ প্রিন্ট</button></div>`;
+
+// ===== শেয়ার / ডাউনলোড পপ-আপ (PDF অথবা ছবি) =====
+const PDF_URL = 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';
+var pdfLoading = null;
+function loadPDF(){
+  if (window.jspdf) return Promise.resolve();
+  return pdfLoading = pdfLoading || new Promise((ok, no) => { const sc = document.createElement('script'); sc.src = PDF_URL; sc.onload = ok; sc.onerror = () => { pdfLoading = null; sc.remove(); no(new Error('load')); }; document.head.appendChild(sc); });
+}
+window.addEventListener('load', () => setTimeout(() => loadPDF().catch(() => {}), 600));
+// ছবিকে A4 PDF বানানো; লম্বা হলে একাধিক পৃষ্ঠা
+async function toPDF(png){
+  await loadPDF();
+  const data = 'data:image/png;base64,' + await blobB64(png), img = new Image();
+  img.src = data;
+  await img.decode();
+  const pdf = new jspdf.jsPDF({orientation: 'p', unit: 'mm', format: 'a4'});
+  const M = 6, W = 210 - 2 * M, H = 297 - 2 * M;
+  const k = Math.min(W / img.width, H / img.height), w = img.width * k, h = img.height * k;   // চওড়ায় পুরো পৃষ্ঠা, এক পৃষ্ঠায়
+  pdf.addImage(data, 'PNG', M + (W - w) / 2, M, w, h);
+  return pdf.output('blob');
+}
+function closeSheet(){ const e = $('sheet'); if (e) e.remove(); }
+window.addEventListener('hashchange', closeSheet);
+function openSheet(act, kind){
+  closeSheet();
+  const verb = act === 'share' ? 'শেয়ার' : 'ডাউনলোড', d = document.createElement('div');
+  d.id = 'sheet';
+  d.style.cssText = 'position:fixed;inset:0;z-index:999;background:rgba(0,0,0,.5);display:flex;align-items:flex-end;justify-content:center';
+  d.innerHTML = `<div role="dialog" aria-modal="true" style="background:var(--card);color:var(--tx);width:100%;max-width:420px;border-radius:16px 16px 0 0;padding:14px 14px calc(14px + env(safe-area-inset-bottom,0px))">
+    <b style="display:block;text-align:center">কোনটি ${verb} করবেন?</b>
+    <button class="pbtn" data-f="pdf">📄 PDF ${verb}</button>
+    <button class="pbtn" data-f="png">🖼️ ছবি ${verb}</button>
+    <button class="pbtn" data-f="" style="background:transparent;color:var(--tx);border:1px solid var(--bd);box-shadow:none">বাতিল</button></div>`;
+  d.onclick = e => {
+    if (e.target === d) return closeSheet();
+    const b = e.target.closest('button'); if (!b) return;
+    if (!b.dataset.f) return closeSheet();
+    sendFile(act, kind, b.dataset.f, b).then(closeSheet);
+  };
+  document.body.appendChild(d);
+}
+async function sendFile(act, kind, fmt, btn){
+  const info = imgInfo(kind); if (!info) return;
+  return withBusy(btn, async () => {
+    const pdf = fmt === 'pdf', png = await getImage(kind, info);
+    const blob = pdf ? await toPDF(png) : png;
+    const fname = pdf ? info.fname.replace(/png$/, 'pdf') : info.fname;
+    const app = window.AndroidPrint, fn = (act === 'share' ? 'share' : 'save') + (pdf ? 'Pdf' : 'Image');
+    if (app && typeof app[fn] === 'function') { app[fn](fname, await blobB64(blob)); return; }
+    if (app && pdf) { alert('অ্যাপে এখনো PDF সুবিধা যুক্ত হয়নি। আপাতত ছবি অথবা প্রিন্ট ব্যবহার করুন।'); return; }
+    if (act === 'share') {
+      const file = new File([blob], fname, {type: blob.type});
+      if (navigator.canShare && navigator.canShare({files: [file]})) {
+        try { await navigator.share({files: [file], title: info.title}); return; }
+        catch (e) { if (e.name === 'AbortError') return; if (e.name !== 'NotAllowedError') throw e; }
+      }
+      alert('সরাসরি শেয়ার করা গেল না, তাই ফাইলটি ডাউনলোড করা হচ্ছে। সেখান থেকে শেয়ার করুন।');
+    }
+    saveBlob(blob, fname);
+  });
+}
+// টেবিল স্ক্রিনের চওড়ায় ফিট করা (বড় হলে ছোট করে দেখায়)
+function fitTables(){
+  document.querySelectorAll('.rt.tc').forEach(t => {
+    const ft = t.querySelector('td.ft>div');
+    t.style.zoom = ''; if (ft) ft.style.zoom = '';
+    const box = t.parentElement.clientWidth; if (!box) return;
+    t.style.width = 'max-content';
+    const w = t.offsetWidth;
+    if (w <= box) { t.style.width = '100%'; return; }
+    const z = box / w;
+    t.style.zoom = z; if (ft) ft.style.zoom = 1 / z;   // বাটন আগের মাপেই থাকবে
+  });
+}
+window.addEventListener('resize', fitTables);
 function drawRC(){
   const t = teachers.find(x => x.id === rcId); if (!t) return;
   const a = missed[rcId] || {ml: [], pl: []};
@@ -569,17 +668,18 @@ function drawRC(){
   const ml = a.ml.slice().sort(srt), pl = a.pl.slice().sort(srt);
   const dt = e => bn(e.d.slice(8, 10) + '/' + e.d.slice(5, 7) + '/' + e.d.slice(0, 4));
   const oName = id => !id ? '–' : id === '__none__' ? 'শিক্ষক নেই' : esc(tName(id));
-  const tbl = (rows, oLabel) => rows.length
-    ? '<table class="rt"><thead><tr><th>তারিখ</th><th>পিরিয়ড</th><th>শ্রেণী</th><th>বিষয়</th><th>' + oLabel + '</th></tr></thead><tbody>' +
-      rows.map(e => `<tr><td>${dt(e)}</td><td>${e.pr ? bn(esc(e.pr)) : '–'}</td><td>${e.c ? bn(esc(e.c)) : '–'}</td><td>${e.s ? esc(e.s) : '–'}</td><td>${oName(e.o)}</td></tr>`).join('') + '</tbody></table>'
-    : '<div class="empty">এই বছরে কোনো তথ্য নেই</div>';
-  const ix = idxOf(t), ds = desigOf(t), showM = rcMode !== 'p', showP = rcMode !== 'm';
-  $('rcc').innerHTML = `<div class="rch"><div><h3>📋 ${rcMode === 'm' ? 'ক্লাস মিস' : rcMode === 'p' ? 'প্রক্সি' : 'ক্লাস মিস ও প্রক্সি'}</h3><div class="mu rcnm">${esc(t.name)} • ${esc(ds || '—')} • ইনডেক্স: ${ix !== '' ? bn(esc(ix)) : '–'}</div></div></div>
-    <div class="yr rcno"><button onclick="shiftY(-1)">◀</button><b>${bn(Y)} সাল (জানুয়ারি – ডিসেম্বর)</b><button onclick="shiftY(1)">▶</button></div>
-    <div style="text-align:center;font-weight:700;margin:8px 0;display:none" class="rcp-only">${bn(Y)} সাল</div>
-    ${showM ? `<div class="sec">❌ ক্লাস মিসের তালিকা <span>${bn(Y)} সাল • মোট ${bn(ml.length)}টি</span></div>${tbl(ml, 'ক্লাস নিয়েছেন')}` : ''}
-    ${showP ? `<div class="sec">✅ প্রক্সির তালিকা <span>${bn(Y)} সাল • মোট ${bn(pl.length)}টি</span></div>${tbl(pl, 'যার ক্লাস নিয়েছেন')}` : ''}
-    ${imgBtns('rc')}`;
+  const showM = rcMode !== 'p', showP = rcMode !== 'm';
+  const part = (title, rows, oLabel, cls) => `<tr class="grp ${cls}"><th colspan="5">${title} — মোট ${bn(rows.length)}টি</th></tr>` + (rows.length
+    ? `<tr class="hd"><th>তারিখ</th><th>পিরিয়ড</th><th>শ্রেণী</th><th>বিষয়</th><th>${oLabel}</th></tr>` +
+      rows.map(e => `<tr><td>${dt(e)}</td><td>${e.pr ? bn(esc(e.pr)) : '–'}</td><td>${e.c ? bn(esc(e.c)) : '–'}</td><td>${e.s ? esc(e.s) : '–'}</td><td>${oName(e.o)}</td></tr>`).join('')
+    : '<tr><td colspan="5" class="mu">এই বছরে কোনো তথ্য নেই</td></tr>');
+  const name = showM && showP ? 'প্রক্সি ও ক্লাস মিস' : showM ? 'ক্লাস মিস' : 'প্রক্সি';
+  $('rcc').innerHTML = `<div class="rtw"><table class="rt tc"><tbody>
+    <tr><th class="ttl" colspan="5"><div class="bar-t"><button class="rcno" onclick="shiftY(-1)" aria-label="আগের বছর">◀</button><span>${name} • ${bn(Y)}</span><button class="rcno" onclick="shiftY(1)" aria-label="পরের বছর">▶</button></div></th></tr>
+    ${showM ? part('❌ ক্লাস মিস', ml, 'ক্লাস নিয়েছেন', 'miss') : ''}
+    ${showP ? part('✅ প্রক্সি', pl, 'যার ক্লাস নিয়েছেন', 'prx') : ''}
+    <tr class="rcno"><td class="ft" colspan="5">${imgBtns('rc')}</td></tr></tbody></table></div>`;
+  fitTables();
   schedulePre('rc');
 }
 
@@ -598,10 +698,9 @@ function openRT(id){
   }).catch(e => { if (rtId !== id) return; rtLoading = false; $('rtc').querySelector('.rtbody').innerHTML = '<div class="empty">লোড করা যায়নি<br><span class="mu">' + esc(e.code || '') + ' ' + esc(e.message) + '</span></div>'; });
 }
 function closeRT(){ rtId = null; document.body.classList.remove('rtp'); }
-function printRT(){ document.body.classList.add('rtp'); doPrint(); }
 function rtTable(){
   const rows = rtRows.filter(r => r.period != null);
-  if (!rows.length) return '<div class="empty">এই শিক্ষকের কোনো রুটিন নেই</div>';
+  if (rtLoading || !rows.length) return rtWrap(1, `<tr><td class="mu">${rtLoading ? 'লোড হচ্ছে...' : 'এই শিক্ষকের কোনো রুটিন নেই'}</td></tr>`);
   const periods = [...new Set(rows.map(r => +r.period))].sort((a, b) => a - b);
   const time = {};   // পিরিয়ডের সময়: প্রথম যে এন্ট্রিতে আছে
   rows.forEach(r => { if (!time[r.period] && r.start) time[r.period] = rtFmt(r.start) + (r.end ? ' – ' + rtFmt(r.end) : ''); });
@@ -612,15 +711,15 @@ function rtTable(){
     const it = rows.filter(r => r.day === d && +r.period === p);
     return '<td>' + (it.length ? it.map(r => `${esc(r.class)}<small>${esc(r.subject)}${r.room ? ' • রুম ' + esc(r.room) : ''}</small>`).join('<hr style="border:0;border-top:1px dashed var(--bd);margin:3px 0">') : '–') + '</td>';
   }).join('') + '</tr>').join('');
-  return `<div class="rtw"><table class="rt g"><thead>${head}</thead><tbody>${body}</tbody></table></div>`;
+  return rtWrap(periods.length + 1, head.replace('<tr>', '<tr class="hd">') + body);
+}
+function rtWrap(n, rows){
+  return `<div class="rtw"><table class="rt g tc"><tbody><tr><th class="ttl" colspan="${n}"><div class="bar-t"><span>সাপ্তাহিক রুটিন<small class="tnm">${esc(tName(rtId))}</small></span></div></th></tr>${rows}<tr class="rcno"><td class="ft" colspan="${n}">${imgBtns('rt')}</td></tr></tbody></table></div>`;
 }
 function drawRT(){
-  const t = teachers.find(x => x.id === rtId); if (!t) return;
-  const ix = idxOf(t), ds = desigOf(t), n = rtRows.length;
-  const days = new Set(rtRows.map(r => r.day)).size;
-  $('rtc').innerHTML = `<div class="rch"><div><h3>📅 সাপ্তাহিক রুটিন <span class="hc">${rtLoading ? '' : '• সাপ্তাহিক ক্লাস: ' + bn(n) + 'টি • ক্লাসের দিন: ' + bn(days) + ' দিন'}</span></h3><div class="mu rcnm">${esc(t.name)} • ${esc(ds || '—')} • ইনডেক্স: ${ix !== '' ? bn(esc(ix)) : '–'}</div></div></div>
-    <div class="rtbody">${rtLoading ? '<div class="empty">লোড হচ্ছে...</div>' : rtTable()}</div>
-    ${imgBtns('rt')}`;
+  if (!teachers.find(x => x.id === rtId)) return;
+  $('rtc').innerHTML = `<div class="rtbody">${rtTable()}</div>`;
+  fitTables();
   schedulePre('rt');
 }
 // ===== টিচার প্রোফাইল পেজ (#t=আইডি) =====
