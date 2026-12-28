@@ -189,12 +189,16 @@ body{background:#fff;color:#000;font-size:12px;line-height:1.35}
 #ptbl h3{font-size:16px}
 #ptbl table{width:100%;table-layout:fixed;border-collapse:collapse}
 #ptbl th,#ptbl td{border:1px solid #000;padding:4px 3px;text-align:center;word-break:break-word;overflow-wrap:anywhere}
-#ptbl th:nth-child(1),#ptbl td:nth-child(1){width:8%}
-#ptbl th:nth-child(2),#ptbl td:nth-child(2){width:22%}
-#ptbl th:nth-child(3),#ptbl td:nth-child(3){width:14%}
-#ptbl th:nth-child(4),#ptbl td:nth-child(4){width:20%}
-#ptbl th:nth-child(5),#ptbl td:nth-child(5){width:20%}
-#ptbl th:nth-child(6),#ptbl td:nth-child(6){width:16%}
+#ptbl th:nth-child(1),#ptbl td:nth-child(1){width:6%}
+#ptbl th:nth-child(2),#ptbl td:nth-child(2){width:9%}
+#ptbl th:nth-child(3),#ptbl td:nth-child(3){width:16%}
+#ptbl th:nth-child(4),#ptbl td:nth-child(4){width:8%}
+#ptbl th:nth-child(5),#ptbl td:nth-child(5){width:13%}
+#ptbl th:nth-child(6),#ptbl td:nth-child(6){width:17%}
+#ptbl th:nth-child(7),#ptbl td:nth-child(7){width:17%}
+#ptbl th:nth-child(8),#ptbl td:nth-child(8){width:14%}
+body.noph #ptbl th:nth-child(2),body.noph #ptbl td:nth-child(2){display:none}
+#ptbl td img{width:13mm;height:13mm;object-fit:cover;display:block;margin:0 auto}
 #ptbl td.l{text-align:left}
 #ptbl thead{display:table-header-group}
 #ptbl th{background:#e8e8e8;-webkit-print-color-adjust:exact;print-color-adjust:exact;font-size:11px}
@@ -275,7 +279,7 @@ body.sl-leave{opacity:0;transition:opacity .18s ease}
       <select id="fc"></select>
       <input id="q" placeholder="🔍 এই শ্রেণিতে নাম, রোল বা মোবাইল দিয়ে খুঁজুন">
       <div class="rcbt">
-        <button class="pbtn" onclick="doPrint()">🖨️ প্রিন্ট</button><button class="pbtn" onclick="downloadClassPdf(false)">⬇️ ডাউনলোড</button><button class="pbtn" onclick="downloadClassPdf(true)">📤 PDF শেয়ার</button>
+        <button class="pbtn" onclick="askPhoto('print')">🖨️ প্রিন্ট</button><button class="pbtn" onclick="askPhoto(false)">⬇️ ডাউনলোড</button><button class="pbtn" onclick="askPhoto(true)">📤 PDF শেয়ার</button>
       </div>
     </div>
     <div id="ptbl"></div>
@@ -494,12 +498,17 @@ function render(){
   const head = `<thead><tr><th class="nm">রোল / নাম</th><th>পিতা</th>${lg ? '<th>মোবাইল</th>' : ''}<th>অনুপস্থিত</th><th>ছুটি</th><th>রিপোর্ট</th>${lg ? '<th>কল</th>' : ''}</tr></thead>`;
   $('list').innerHTML = `<div class="tw"><table class="tb">${head}<tbody>${rows}</tbody></table></div>`;
 }
+const NO_PH = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 24 24"><rect width="24" height="24" fill="#e5e7eb"/><g fill="#9ca3af"><circle cx="12" cy="9" r="4"/><path d="M4 24c0-5 3.5-8 8-8s8 3 8 8z"/></g></svg>');
+const stuPh = s => typeof s.photo === 'string' && s.photo.startsWith('data:image/') ? s.photo : NO_PH;
 function printTable(list, fc){
   const d = v => v ? bn(String(v).split('-').reverse().join('/')) : '';   // YYYY-MM-DD → দিন/মাস/বছর
-  const rows = list.map(s => `<tr><td>${bn(s.roll||'–')}</td><td class="l">${esc(s.name)}</td><td>${d(s.dob)}</td><td class="l">${esc(s.father||'')}</td><td class="l">${esc(s.mother||'')}</td><td>${s.phone ? bn(esc(s.phone)) : ''}</td></tr>`).join('');
-  $('ptbl').innerHTML = `<h3 style="text-align:center;margin:0 0 2px">${esc(fc)} — ছাত্র/ছাত্রীর তথ্য</h3>
-    <div style="text-align:center;margin-bottom:8px;font-size:13px">${bn(Y)} সাল</div>
-    <table><thead><tr><th>রোল</th><th>নাম</th><th>জন্ম তারিখ</th><th>বাবার নাম</th><th>মায়ের নাম</th><th>মোবাইল নম্বর</th></tr></thead><tbody>${rows}</tbody></table>`;
+  const rows = list.map(s => `<tr><td>${bn(s.roll||'–')}</td><td><img src="${stuPh(s)}" alt=""></td><td class="l">${esc(s.name)}</td><td>${esc(s.gender||'–')}</td><td>${d(s.dob)}</td><td class="l">${esc(s.father||'')}</td><td class="l">${esc(s.mother||'')}</td><td>${s.phone ? bn(esc(s.phone)) : ''}</td></tr>`).join('');
+  $('ptbl').innerHTML = `<div style="position:relative;text-align:center;min-height:18mm;margin-bottom:8px">
+    <img src="${LOGO_DU || 'logo.jpg'}" alt="" onerror="this.style.visibility='hidden'" style="position:absolute;left:0;top:0;width:17mm;height:17mm;object-fit:contain">
+    <h3 style="margin:0;font-size:19px">চাটপাড়া ফাযিল (ডিগ্রি) মাদ্রাসা</h3>
+    <div style="font-size:15px;font-weight:700">${esc(fc)} — ছাত্র/ছাত্রীর তথ্য</div>
+    <div style="font-size:13px">${bn(Y)} সাল</div></div>
+    <table><thead><tr><th>রোল</th><th>ছবি</th><th>নাম</th><th>ছাত্র/ ছাত্রী</th><th>জন্ম তারিখ</th><th>বাবার নাম</th><th>মায়ের নাম</th><th>মোবাইল নম্বর</th></tr></thead><tbody>${rows}</tbody></table>`;
 }
 
 // ===== রিপোর্ট কার্ড =====
@@ -662,7 +671,7 @@ function cvTable(x, X, Y, cols, head, rows, o){
   rows.forEach(r => all.push({cells: norm(r)}));
   all.forEach(r => {
     r.cells.forEach(c => { x.font = ((r.head || c.b || th.indexOf(c.ci) >= 0) ? '700 ' : '500 ') + fs + 'px ' + SF; c.lines = cvWrap(x, c.t, c.w - 12); });
-    r.h = Math.max(1, ...r.cells.map(c => c.lines.length)) * lh + pad * 2;
+    r.h = Math.max(r.head ? 0 : o.minH || 0, Math.max(1, ...r.cells.map(c => c.lines.length)) * lh + pad * 2);
   });
   let y = Y;
   x.textBaseline = 'middle';
@@ -678,6 +687,7 @@ function cvTable(x, X, Y, cols, head, rows, o){
       cx += c.w;
     });
     r.y = y; y += r.h;
+    if (o.onRow && !r.head) o.onRow(r.cells[0], r.y, r.h, all.indexOf(r) - (head ? 1 : 0));
   });
   x.strokeStyle = '#000'; x.lineWidth = 1; x.beginPath();
   all.forEach(r => {
@@ -795,7 +805,23 @@ async function sharePdf(name, pdf){
   showMsg('PDF ডাউনলোড ফোল্ডারে রাখা হচ্ছে, সেখান থেকে শেয়ার করুন', 'ok');
 }
 // ---- শ্রেণির ছাত্র তথ্য: A4 পোর্ট্রেট, ন্যারো মার্জিন (১২.৭ মিমি) PDF ----
-async function downloadClassPdf(share){
+function askPhoto(share){
+  const o = document.createElement('div');
+  o.className = 'noprint';
+  o.style.cssText = 'position:fixed;inset:0;z-index:2147483000;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:16px';
+  o.innerHTML = '<div role="dialog" style="background:#fff;color:#111;border-radius:14px;padding:16px;width:min(300px,100%);display:grid;gap:10px;text-align:center"><b>' + (share === 'print' ? 'প্রিন্ট' : share ? 'PDF শেয়ার' : 'PDF ডাউনলোড') + '</b><button class="pbtn" data-p="1">🖼️ ছবিসহ</button><button class="pbtn" data-p="0">📄 ছবি ছাড়া</button><button class="pbtn" data-p="">বাতিল</button></div>';
+  o.onclick = e => {
+    const b = e.target.closest('button');
+    if (!b && e.target !== o) return;
+    o.remove();
+    if (!b || !b.dataset.p) return;
+    if (share !== 'print') return downloadClassPdf(share, b.dataset.p === '1');
+    document.body.classList.toggle('noph', b.dataset.p !== '1'); doPrint();
+  };
+  document.body.appendChild(o);
+}
+async function downloadClassPdf(share, withPh){
+  document.body.classList.toggle('noph', !withPh);
   const fc = $('fc').value; if (!fc) return showMsg('আগে শ্রেণি বেছে নিন', 'err');
   const list = students.filter(s => s.class === fc).sort((a, b) => (+a.roll || 0) - (+b.roll || 0));
   if (!list.length) return showMsg('কোনো ছাত্র/ছাত্রী নেই', 'err');
@@ -804,13 +830,20 @@ async function downloadClassPdf(share){
     if (document.fonts) await document.fonts.ready;
     await nextPaint();
     const W = 794, H = 1123, M = 48, TW = W - M * 2;
-    const cols = [8, 22, 14, 20, 20, 16].map((p, i) => ({w: TW * p / 100, al: i === 1 || i === 3 || i === 4 ? 'l' : 'c'}));
-    const head = ['রোল', 'নাম', 'জন্ম তারিখ', 'বাবার নাম', 'মায়ের নাম', 'মোবাইল নম্বর'];
+    let cols = [6, 9, 16, 8, 13, 17, 17, 14].map((p, i) => ({w: TW * p / 100, al: i === 2 || i === 5 || i === 6 ? 'l' : 'c'}));
+    let head = ['রোল', 'ছবি', 'নাম', 'ছাত্র/ ছাত্রী', 'জন্ম তারিখ', 'বাবার নাম', 'মায়ের নাম', 'মোবাইল নম্বর'];
     const d = v => v ? bn(String(v).split('-').reverse().join('/')) : '';
-    const rows = list.map(s => [bn(s.roll || '–'), s.name || '', d(s.dob), s.father || '', s.mother || '', s.phone ? bn(s.phone) : '']);
-    const opt = {fs: 13}, test = document.createElement('canvas').getContext('2d');
+    const logo = await loadImg(LOGO_DU || 'logo.jpg');
+    const photos = withPh ? await Promise.all(list.map(s => loadImg(stuPh(s)))) : [];
+    const rows = list.map(s => [bn(s.roll || '–'), '', s.name || '', s.gender || '–', d(s.dob), s.father || '', s.mother || '', s.phone ? bn(s.phone) : '']);
+    if (!withPh) {   // ছবির কলাম বাদ, বাকি কলাম পুরো চওড়ায়
+      const drop = a => a.filter((_, i) => i !== 1);
+      cols = drop(cols).map(c => ({...c, w: c.w * 100 / 91}));
+      head = drop(head); rows.forEach(r => r.splice(1, 1));
+    }
+    const opt = {fs: 13, minH: withPh ? 60 : 0}, test = document.createElement('canvas').getContext('2d');
     const height = (h, r) => cvTable(test, 0, 0, cols, h, r, opt);
-    const headH = height(head, []), titleH = 60, pages = [[]];
+    const headH = height(head, []), titleH = 90, pages = [[]];
     let used = titleH + headH;
     rows.forEach(r => {
       const rh = height(null, [r]);
@@ -823,11 +856,16 @@ async function downloadClassPdf(share){
       let y = M;
       if (!i) {
         x.fillStyle = '#000'; x.textAlign = 'center'; x.textBaseline = 'middle';
-        x.font = '700 22px ' + SF; x.fillText(fc + ' — ছাত্র/ছাত্রীর তথ্য', W / 2, y + 14);
-        x.font = '500 15px ' + SF; x.fillText(bn(Y) + ' সাল', W / 2, y + 42);
+        if (logo) cvDraw(x, logo, M, y + 4, 68, 68, false);
+        x.font = '700 23px ' + SF; x.fillText('চাটপাড়া ফাযিল (ডিগ্রি) মাদ্রাসা', W / 2, y + 16);
+        x.font = '700 17px ' + SF; x.fillText(fc + ' — ছাত্র/ছাত্রীর তথ্য', W / 2, y + 46);
+        x.font = '500 14px ' + SF; x.fillText(bn(Y) + ' সাল', W / 2, y + 70);
         y += titleH;
       }
-      cvTable(x, M, y, cols, head, pr, opt);
+      cvTable(x, M, y, cols, head, pr, {...opt, onRow: (first, ry, rh, j) => {
+        const im = photos[rows.indexOf(pr[j])];
+        if (im) cvDraw(x, im, M + cols[0].w + (cols[1].w - 52) / 2, ry + (rh - 52) / 2, 52, 52, true);
+      }});
       return [{d: c.toDataURL('image/jpeg', .92), x: 0, y: 0, w: 210, h: 297}];
     });
     const pdf = rsBuildPdf({w: 210, h: 297, pages: imgs}), name = (fc + '_ছাত্র_তালিকা_' + bn(Y)).replace(/[\\\/:*?"<>|\s]+/g, '_') + '.pdf';
