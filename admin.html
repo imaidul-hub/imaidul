@@ -279,6 +279,7 @@ body.sl-leave{opacity:0;transition:opacity .18s ease}
         <div class="mu">📷 ছবি (ঐচ্ছিক) — যেকোনো মাপের ১:১ (বর্গাকার) ছবি দিন; নিজে থেকেই ৩০০×৩০০ পিক্সেল ও ১০০ কেবির মধ্যে হবে (JPG/PNG/WebP)</div>
         <div style="display:flex;align-items:center;gap:10px">
           <img id="tphv" class="hide" alt="" style="width:64px;height:64px;border-radius:50%;object-fit:cover;border:1px solid var(--bd);flex:none">
+<label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="tbg" checked style="width:auto;margin:0">ব্যাকগ্রাউন্ড মুছে ট্রান্সপারেন্ট করুন</label>
           <input type="file" id="tph" accept="image/jpeg,image/png,image/webp" onchange="pickPhoto(this,'t')">
           <button id="tphx" type="button" class="ed hide" style="white-space:nowrap" onclick="clearPhoto('t')">❌ সরান</button>
         </div>
@@ -346,6 +347,7 @@ body.sl-leave{opacity:0;transition:opacity .18s ease}
         <div class="mu">📷 ছবি (ঐচ্ছিক) — যেকোনো মাপের ১:১ (বর্গাকার) ছবি দিন; নিজে থেকেই ৩০০×৩০০ পিক্সেল ও ১০০ কেবির মধ্যে হবে (JPG/PNG/WebP)</div>
         <div style="display:flex;align-items:center;gap:10px">
           <img id="sphv" class="hide" alt="" style="width:64px;height:64px;border-radius:50%;object-fit:cover;border:1px solid var(--bd);flex:none">
+<label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="sbg" checked style="width:auto;margin:0">ব্যাকগ্রাউন্ড মুছে ট্রান্সপারেন্ট করুন</label>
           <input type="file" id="sph" accept="image/jpeg,image/png,image/webp" onchange="pickPhoto(this,'s')">
           <button id="sphx" type="button" class="ed hide" style="white-space:nowrap" onclick="clearPhoto('s')">❌ সরান</button>
         </div>
@@ -896,24 +898,52 @@ function showPhoto(k, src){
   if (src) { im.src = src; im.classList.remove('hide'); x.classList.remove('hide'); }
   else { im.removeAttribute('src'); im.classList.add('hide'); x.classList.add('hide'); }
 }
-function resetPhoto(k, src){ PH[k].img = null; PH[k].mode = 'keep'; $(k + 'ph').value = ''; showPhoto(k, okPhoto(src) ? src : ''); }
-function clearPhoto(k){ PH[k].img = null; PH[k].mode = 'remove'; $(k + 'ph').value = ''; showPhoto(k, ''); }
+function resetPhoto(k, src){ PH[k].job = (PH[k].job || 0) + 1; PH[k].working = false; PH[k].img = null; PH[k].mode = 'keep'; $(k + 'ph').value = ''; showPhoto(k, okPhoto(src) ? src : ''); }
+function clearPhoto(k){ PH[k].job = (PH[k].job || 0) + 1; PH[k].working = false; PH[k].img = null; PH[k].mode = 'remove'; $(k + 'ph').value = ''; showPhoto(k, ''); }
+let segP = null;
+function loadSeg(){
+  const base = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';
+  return segP || (segP = (async () => {
+    const v = await import(base + '/vision_bundle.mjs');
+    return v.ImageSegmenter.createFromOptions(await v.FilesetResolver.forVisionTasks(base + '/wasm'), {
+      baseOptions: {modelAssetPath: 'https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_segmenter/float16/latest/selfie_segmenter.tflite'},
+      runningMode: 'IMAGE', outputConfidenceMasks: true, outputCategoryMask: false});
+  })().catch(e => { segP = null; throw e; }));
+}
+async function cutBg(c){
+  const r = (await loadSeg()).segment(c), m = r.confidenceMasks[0].getAsFloat32Array();
+  const g = c.getContext('2d'), d = g.getImageData(0, 0, c.width, c.height);
+  for (let i = 0; i < m.length; i++) d.data[i * 4 + 3] = Math.round(255 * Math.min(1, Math.max(0, (m[i] - 0.3) / 0.4)));
+  g.putImageData(d, 0, 0); r.close();
+}
+function photoBusy(k){ if (PH[k].working) showMsg('ছবি তৈরি হচ্ছে, একটু অপেক্ষা করুন...'); return PH[k].working; }
 function pickPhoto(inp, k){
   const f = inp.files && inp.files[0]; if (!f) return;
   const maxKB = PH[k].max;
   const bad = m => { inp.value = ''; showMsg('❌ ' + m); };
   if (!/^image\/(jpeg|png|webp)$/.test(f.type)) return bad('শুধু JPG, PNG বা WebP ছবি দিন');
   const url = URL.createObjectURL(f), im = new Image();
-  im.onload = () => {
+  im.onload = async () => {
     URL.revokeObjectURL(url);
     const w = im.naturalWidth, h = im.naturalHeight;
     if (Math.abs(w - h) > Math.max(w, h) * 0.01)
       return bad('ছবির মাপ ' + bn(w) + '×' + bn(h) + ' পিক্সেল; ১:১ (বর্গাকার) ছবি দিন');
     const c = document.createElement('canvas'); c.width = c.height = PH_SIZE;
     const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, PH_SIZE, PH_SIZE); g.imageSmoothingQuality = 'high'; g.drawImage(im, 0, 0, PH_SIZE, PH_SIZE);
-    let q = 0.92, out = c.toDataURL('image/jpeg', q);
-    while ((out.length - out.indexOf(',') - 1) * 0.75 > maxKB * 1024 && q > 0.4) out = c.toDataURL('image/jpeg', q -= 0.08);
-    PH[k].img = out; PH[k].mode = 'new'; showPhoto(k, PH[k].img);
+    const job = PH[k].job = (PH[k].job || 0) + 1;
+    let cut = false, failed = false;
+    if ($(k + 'bg').checked) {
+      PH[k].working = true; showMsg('⏳ ব্যাকগ্রাউন্ড মুছছে...');
+      try { await cutBg(c); cut = true; } catch (e) { failed = true; }
+      if (job !== PH[k].job) return;
+      PH[k].working = false;
+    }
+    const type = cut ? 'image/webp' : 'image/jpeg', big = u => (u.length - u.indexOf(',') - 1) * 0.75 > maxKB * 1024;
+    let q = 0.92, out = c.toDataURL(type, q);
+    while (big(out) && q > 0.4) out = c.toDataURL(type, q -= 0.08);
+    if (big(out)) return bad('ছবিটি ১০০ কেবির মধ্যে আনা গেল না; ব্যাকগ্রাউন্ড মোছার টিক তুলে আবার দিন');
+    PH[k].img = out; PH[k].mode = 'new'; showPhoto(k, out);
+    if (failed) return showMsg('❌ ব্যাকগ্রাউন্ড মোছা যায়নি (ইন্টারনেট দেখুন); ছবিটি ব্যাকগ্রাউন্ডসহ নেওয়া হয়েছে');
     $('toast').classList.add('hide');
   };
   im.onerror = () => { URL.revokeObjectURL(url); bad('ছবিটি পড়া যায়নি'); };
@@ -921,6 +951,7 @@ function pickPhoto(inp, k){
 }
 
 function saveTeacher(){
+  if (photoBusy('t')) return;
   if (busy) return showMsg('সেভ হচ্ছে, একটু অপেক্ষা করুন...');
   const d = {name:$('tn').value.trim(), desig:$('td').value, level:$('tl').value, classOf:$('tcl').value, subject:$('ts').value.trim(), phone:$('tp').value.trim(), index:$('ti').value.trim(), joinDate:$('tdj').value, mpoDate:$('tdm').value, dob:$('tdb').value};
   if (!d.name) return showMsg('শিক্ষকের নাম দিন');
@@ -1273,6 +1304,7 @@ $('sfc').onchange = $('sfy').onchange = renderStudents;
 $('sq').oninput = renderStudents;
 
 function saveStudent(){
+  if (photoBusy('s')) return;
   if (busy) return showMsg('সেভ হচ্ছে, একটু অপেক্ষা করুন...');
   const d = {name:$('sn').value.trim(), class:$('sc').value, roll:+$('sr').value, phone:$('sp').value.trim(), father:$('sf').value.trim(), mother:$('smo').value.trim(), dob:$('sdob').value, gender:$('sg').value, year:+$('sy').value || nowY()};
   if (!d.name || !d.class || !d.roll) return showMsg('নাম, শ্রেণি ও রোল নং দিন');
