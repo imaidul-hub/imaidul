@@ -190,12 +190,12 @@ body{background:#fff;color:#000;font-size:12px;line-height:1.35}
 #ptbl h3{font-size:16px}
 #ptbl table{width:100%;table-layout:fixed;border-collapse:collapse}
 #ptbl th,#ptbl td{border:1px solid #000;padding:4px 3px;text-align:center;word-break:break-word;overflow-wrap:anywhere}
-#ptbl th:nth-child(1),#ptbl td:nth-child(1){width:11%}
-#ptbl th:nth-child(2),#ptbl td:nth-child(2){width:31%}
-#ptbl th:nth-child(3),#ptbl td:nth-child(3){width:20%}
-#ptbl th:nth-child(4),#ptbl td:nth-child(4){width:14%}
-#ptbl th:nth-child(5),#ptbl td:nth-child(5){width:11%}
-#ptbl th:nth-child(6),#ptbl td:nth-child(6){width:13%}
+#ptbl th:nth-child(1),#ptbl td:nth-child(1){width:8%}
+#ptbl th:nth-child(2),#ptbl td:nth-child(2){width:22%}
+#ptbl th:nth-child(3),#ptbl td:nth-child(3){width:14%}
+#ptbl th:nth-child(4),#ptbl td:nth-child(4){width:20%}
+#ptbl th:nth-child(5),#ptbl td:nth-child(5){width:20%}
+#ptbl th:nth-child(6),#ptbl td:nth-child(6){width:16%}
 #ptbl td.l{text-align:left}
 #ptbl thead{display:table-header-group}
 #ptbl th{background:#e8e8e8;-webkit-print-color-adjust:exact;print-color-adjust:exact;font-size:11px}
@@ -259,6 +259,7 @@ body.sl-leave{opacity:0;transition:opacity .18s ease}
         <button class="act sec" onclick="doPrint()">🖨️ প্রিন্ট করুন</button>
         <button class="act sec" onclick="shareClassImg()">🖼️ ছবি শেয়ার</button>
       </div>
+      <button class="act sec" onclick="downloadClassPdf()" style="width:100%">⬇️ PDF ডাউনলোড</button>
     </div>
     <div id="ptbl"></div>
     <div id="list"><div class="mu" style="text-align:center;padding:14px">👆 তালিকা দেখতে উপর থেকে শ্রেণি বেছে নিন</div></div>
@@ -421,7 +422,7 @@ function atY(s){
   const h = s.hist && s.hist[Y];
   return h ? {...s, class: h.class, roll: h.roll} : ((+s.year || BASE_Y) === Y ? s : null);
 }
-const priv = s => auth.currentUser ? {...s, phone: s.phone || ''} : {...s, phone: '', photo: ''};
+const priv = s => auth.currentUser ? {...s, phone: s.phone || ''} : {...s, phone: '', photo: '', dob: '', mother: ''};
 const stu = id => students.find(x => x.id === id) || rawS.filter(x => x.id === id).map(priv)[0];
 function mergeS(){
   students = rawS.map(atY).filter(Boolean).map(priv);   // লগইন ছাড়া ছবি/মোবাইল নেই
@@ -477,13 +478,11 @@ function render(){
   $('list').innerHTML = `<div class="tw"><table class="tb">${head}<tbody>${rows}</tbody></table></div>`;
 }
 function printTable(list, fc){
-  const rows = list.map(s => {
-    const x = att[s.id] || {tp:0, tl:0, ta:0};
-    return `<tr><td>${bn(s.roll||'–')}</td><td class="l">${esc(s.name)}</td><td>${s.phone ? bn(esc(s.phone)) : '–'}</td><td>${bn(x.tp)}</td><td>${bn(x.tl)}</td><td>${bn(x.ta)}</td></tr>`;
-  }).join('');
-  $('ptbl').innerHTML = `<h3 style="text-align:center;margin:0 0 2px">${esc(fc)} — ছাত্র/ছাত্রীর হাজিরা</h3>
-    <div style="text-align:center;margin-bottom:8px;font-size:13px">${bn(Y)} সাল (জানুয়ারি – ডিসেম্বর)</div>
-    <table><thead><tr><th>রোল</th><th>নাম</th><th>মোবাইল নম্বর</th><th>মোট উপস্থিত</th><th>ছুটি</th><th>অনুপস্থিত</th></tr></thead><tbody>${rows}</tbody></table>`;
+  const d = v => v ? bn(String(v).split('-').reverse().join('/')) : '';   // YYYY-MM-DD → দিন/মাস/বছর
+  const rows = list.map(s => `<tr><td>${bn(s.roll||'–')}</td><td class="l">${esc(s.name)}</td><td>${d(s.dob)}</td><td class="l">${esc(s.father||'')}</td><td class="l">${esc(s.mother||'')}</td><td>${s.phone ? bn(esc(s.phone)) : ''}</td></tr>`).join('');
+  $('ptbl').innerHTML = `<h3 style="text-align:center;margin:0 0 2px">${esc(fc)} — ছাত্র/ছাত্রীর তথ্য</h3>
+    <div style="text-align:center;margin-bottom:8px;font-size:13px">${bn(Y)} সাল</div>
+    <table><thead><tr><th>রোল</th><th>নাম</th><th>জন্ম তারিখ</th><th>বাবার নাম</th><th>মায়ের নাম</th><th>মোবাইল নম্বর</th></tr></thead><tbody>${rows}</tbody></table>`;
 }
 
 // ===== রিপোর্ট কার্ড =====
@@ -719,6 +718,111 @@ async function shareClassImg(){
     });
     shareCanvas(c, 'hajira-' + Y);
   } catch (e) { console.error(e); showMsg('ছবি তৈরি করা যায়নি', 'err'); }
+}
+
+function rsA85(u8){
+  const out = [];
+  for (let i = 0; i < u8.length; i += 4) {
+    const n = Math.min(4, u8.length - i);
+    let v = 0;
+    for (let j = 0; j < 4; j++) v = v * 256 + (j < n ? u8[i + j] : 0);
+    const c = [0, 0, 0, 0, 0];
+    for (let k = 4; k >= 0; k--) { c[k] = (v % 85) + 33; v = Math.floor(v / 85); }
+    out.push(String.fromCharCode.apply(null, c.slice(0, n + 1)));
+  }
+  return out.join('') + '~>';
+}
+function rsJpegInfo(u8){
+  let i = 2;
+  while (i + 9 < u8.length) {
+    if (u8[i] !== 0xFF) { i++; continue; }
+    const m = u8[i + 1];
+    if (m === 0xFF) { i++; continue; }
+    if (m >= 0xC0 && m <= 0xCF && m !== 0xC4 && m !== 0xC8 && m !== 0xCC)
+      return { h: (u8[i + 5] << 8) | u8[i + 6], w: (u8[i + 7] << 8) | u8[i + 8], c: u8[i + 9] };
+    i += 2 + ((u8[i + 2] << 8) | u8[i + 3]);
+  }
+  throw new Error('ছবি পড়া যায়নি');
+}
+function rsBuildPdf(rec){
+  const MM = 72 / 25.4, PW = rec.w * MM, PH = rec.h * MM, objs = [];
+  const add = t => { objs.push(t); return objs.length; };
+  add(''); add('');
+  const kids = [];
+  rec.pages.forEach(items => {
+    const xo = []; let cs = '';
+    items.forEach((it, k) => {
+      const bin = atob(it.d.split(',')[1]), u8 = new Uint8Array(bin.length);
+      for (let q = 0; q < bin.length; q++) u8[q] = bin.charCodeAt(q);
+      const inf = rsJpegInfo(u8), enc = rsA85(u8);
+      const id = add('<< /Type /XObject /Subtype /Image /Width ' + inf.w + ' /Height ' + inf.h + ' /ColorSpace ' + (inf.c === 1 ? '/DeviceGray' : '/DeviceRGB')
+        + ' /BitsPerComponent 8 /Filter [/ASCII85Decode /DCTDecode] /Length ' + enc.length + ' >>\nstream\n' + enc + '\nendstream');
+      xo.push('/Im' + k + ' ' + id + ' 0 R');
+      const w = it.w * MM, h = it.h * MM, x = it.x * MM, y = PH - it.y * MM - h;
+      cs += 'q ' + w.toFixed(2) + ' 0 0 ' + h.toFixed(2) + ' ' + x.toFixed(2) + ' ' + y.toFixed(2) + ' cm /Im' + k + ' Do Q\n';
+    });
+    const cid = add('<< /Length ' + cs.length + ' >>\nstream\n' + cs + 'endstream');
+    const pid = add('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ' + PW.toFixed(2) + ' ' + PH.toFixed(2) + '] /Resources << /XObject << ' + xo.join(' ') + ' >> >> /Contents ' + cid + ' 0 R >>');
+    kids.push(pid + ' 0 R');
+  });
+  objs[0] = '<< /Type /Catalog /Pages 2 0 R >>';
+  objs[1] = '<< /Type /Pages /Kids [' + kids.join(' ') + '] /Count ' + kids.length + ' >>';
+  let out = '%PDF-1.4\n'; const offs = [];
+  objs.forEach((b, i) => { offs.push(out.length); out += (i + 1) + ' 0 obj\n' + b + '\nendobj\n'; });
+  const xr = out.length;
+  out += 'xref\n0 ' + (objs.length + 1) + '\n0000000000 65535 f \n' + offs.map(o => String(o).padStart(10, '0') + ' 00000 n \n').join('')
+    + 'trailer\n<< /Size ' + (objs.length + 1) + ' /Root 1 0 R >>\nstartxref\n' + xr + '\n%%EOF\n';
+  return out;
+}
+// ---- শ্রেণির ছাত্র তথ্য: A4 পোর্ট্রেট, ন্যারো মার্জিন (১২.৭ মিমি) PDF ----
+async function downloadClassPdf(){
+  const fc = $('fc').value; if (!fc) return showMsg('আগে শ্রেণি বেছে নিন', 'err');
+  const list = students.filter(s => s.class === fc).sort((a, b) => (+a.roll || 0) - (+b.roll || 0));
+  if (!list.length) return showMsg('কোনো ছাত্র/ছাত্রী নেই', 'err');
+  showMsg('⏳ PDF তৈরি হচ্ছে…', 'ok');
+  try {
+    if (document.fonts) await document.fonts.ready;
+    await nextPaint();
+    const W = 794, H = 1123, M = 48, TW = W - M * 2;
+    const cols = [8, 22, 14, 20, 20, 16].map((p, i) => ({w: TW * p / 100, al: i === 1 || i === 3 || i === 4 ? 'l' : 'c'}));
+    const head = ['রোল', 'নাম', 'জন্ম তারিখ', 'বাবার নাম', 'মায়ের নাম', 'মোবাইল নম্বর'];
+    const d = v => v ? bn(String(v).split('-').reverse().join('/')) : '';
+    const rows = list.map(s => [bn(s.roll || '–'), s.name || '', d(s.dob), s.father || '', s.mother || '', s.phone ? bn(s.phone) : '']);
+    const opt = {fs: 13}, test = document.createElement('canvas').getContext('2d');
+    const height = (h, r) => cvTable(test, 0, 0, cols, h, r, opt);
+    const headH = height(head, []), titleH = 60, pages = [[]];
+    let used = titleH + headH;
+    rows.forEach(r => {
+      const rh = height(null, [r]);
+      if (used + rh > H - M * 2 && pages[pages.length - 1].length) { pages.push([]); used = headH; }
+      pages[pages.length - 1].push(r); used += rh;
+    });
+    const imgs = pages.map((pr, i) => {
+      const c = document.createElement('canvas'); c.width = W * 2; c.height = H * 2;
+      const x = c.getContext('2d'); x.scale(2, 2); x.fillStyle = '#fff'; x.fillRect(0, 0, W, H);
+      let y = M;
+      if (!i) {
+        x.fillStyle = '#000'; x.textAlign = 'center'; x.textBaseline = 'middle';
+        x.font = '700 22px ' + SF; x.fillText(fc + ' — ছাত্র/ছাত্রীর তথ্য', W / 2, y + 14);
+        x.font = '500 15px ' + SF; x.fillText(bn(Y) + ' সাল', W / 2, y + 42);
+        y += titleH;
+      }
+      cvTable(x, M, y, cols, head, pr, opt);
+      return [{d: c.toDataURL('image/jpeg', .92), x: 0, y: 0, w: 210, h: 297}];
+    });
+    const pdf = rsBuildPdf({w: 210, h: 297, pages: imgs}), name = (fc + '_ছাত্র_তালিকা_' + bn(Y)).replace(/[\\\/:*?"<>|\s]+/g, '_') + '.pdf';
+    const AB = window.AndroidPrint;
+    if (AB) {
+      // অ্যাপে saveFile ব্রিজ না থাকলে প্রিন্ট ডায়ালগ খোলে, সেখান থেকে "PDF হিসেবে সেভ" করা যায়
+      if (typeof AB.saveFile !== 'function') { showMsg('প্রিন্ট ডায়ালগ থেকে "PDF হিসেবে সেভ করুন" বেছে নিন', 'ok'); return doPrint(); }
+      AB.saveFile(name, pdf, 'application/pdf');
+    } else {
+      const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([pdf], {type: 'application/pdf'}));
+      a.download = name; document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+    }
+    showMsg('✅ PDF ডাউনলোড হয়েছে', 'ok');
+  } catch (e) { console.error(e); showMsg('PDF তৈরি করা যায়নি', 'err'); }
 }
 
 // ---- রিপোর্ট কার্ড ----

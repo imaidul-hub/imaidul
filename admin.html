@@ -162,6 +162,10 @@ body.sl-leave{opacity:0;transition:opacity .18s ease}
       <h2>🚀 প্রোমোশন</h2>
       <select id="prE" onchange="prClasses()"></select>
       <select id="prC" onchange="prLoad()"></select>
+      <select id="prM" onchange="prRender()" aria-label="রোল দেওয়ার পদ্ধতি">
+        <option value="manual">রোল: উত্তীর্ণদের অটো, বাকিদের ম্যানুয়াল</option>
+        <option value="auto">রোল: সবার অটোমেটিক (ফলাফলের ক্রমে)</option>
+      </select>
       <div id="prList"></div>
     </div>
     <div id="p1">
@@ -337,6 +341,8 @@ body.sl-leave{opacity:0;transition:opacity .18s ease}
         <div class="row2"><input id="sr" type="number" min="1" placeholder="রোল নং"><input id="sp" placeholder="অভিভাবকের মোবাইল"></div>
       <select id="sy" aria-label="সাল"></select>
         <input id="sf" placeholder="পিতার নাম (ঐচ্ছিক)">
+        <input id="smo" placeholder="মায়ের নাম (ঐচ্ছিক)">
+        <div class="mu">🎂 ছাত্র/ছাত্রীর জন্ম তারিখ (ঐচ্ছিক)</div><input id="sdob" type="date">
         <div class="mu">📷 ছবি (ঐচ্ছিক) — ঠিক ৩০০×৩০০ পিক্সেল, সর্বোচ্চ ১০০ কেবি (JPG/PNG/WebP)</div>
         <div style="display:flex;align-items:center;gap:10px">
           <img id="sphv" class="hide" alt="" style="width:64px;height:64px;border-radius:50%;object-fit:cover;border:1px solid var(--bd);flex:none">
@@ -1265,7 +1271,7 @@ $('sq').oninput = renderStudents;
 
 function saveStudent(){
   if (busy) return showMsg('সেভ হচ্ছে, একটু অপেক্ষা করুন...');
-  const d = {name:$('sn').value.trim(), class:$('sc').value, roll:+$('sr').value, phone:$('sp').value.trim(), father:$('sf').value.trim(), gender:$('sg').value, year:+$('sy').value || nowY()};
+  const d = {name:$('sn').value.trim(), class:$('sc').value, roll:+$('sr').value, phone:$('sp').value.trim(), father:$('sf').value.trim(), mother:$('smo').value.trim(), dob:$('sdob').value, gender:$('sg').value, year:+$('sy').value || nowY()};
   if (!d.name || !d.class || !d.roll) return showMsg('নাম, শ্রেণি ও রোল নং দিন');
   if (students.some(s => s.id !== editS && s.class === d.class && +s.roll === d.roll && stuY(s) === d.year)) return showMsg('এই শ্রেণিতে ' + bn(d.roll) + ' নং রোল আগে থেকেই আছে');
   if (!confirm(d.name + ' (' + d.class + ', রোল ' + bn(d.roll) + ') ' + (editS ? 'আপডেট' : 'সংরক্ষণ') + ' করবেন?')) return;
@@ -1282,12 +1288,12 @@ function saveStudent(){
 }
 function editStudent(id){
   const s = students.find(x => x.id === id); if (!s) return;
-  editS = id; $('sn').value = s.name||''; $('sc').value = s.class||''; $('sr').value = s.roll||''; $('sp').value = s.phone||''; $('sf').value = s.father||''; $('sg').value = s.gender||''; $('sy').value = stuY(s); resetPhoto('s', s.photo);
+  editS = id; $('sn').value = s.name||''; $('sc').value = s.class||''; $('sr').value = s.roll||''; $('sp').value = s.phone||''; $('sf').value = s.father||''; $('smo').value = s.mother||''; $('sdob').value = s.dob||''; $('sg').value = s.gender||''; $('sy').value = stuY(s); resetPhoto('s', s.photo);
   $('sh').textContent = '✏️ তথ্য এডিট'; $('sbtn').textContent = '✅ আপডেট করুন'; $('scan').classList.remove('hide');
   $('sn').scrollIntoView({behavior:'smooth', block:'center'});
 }
 function cancelS(){
-  editS = null; $('sn').value = $('sr').value = $('sp').value = $('sf').value = ''; $('sc').value = ''; $('sg').value = ''; $('sy').value = nowY(); resetPhoto('s');
+  editS = null; $('sn').value = $('sr').value = $('sp').value = $('sf').value = $('smo').value = $('sdob').value = ''; $('sc').value = ''; $('sg').value = ''; $('sy').value = nowY(); resetPhoto('s');
   $('sh').textContent = 'নতুন ছাত্র/ছাত্রী যোগ করুন'; $('sbtn').textContent = 'সংরক্ষণ করুন'; $('scan').classList.add('hide');
 }
 function delStudent(id){
@@ -2230,15 +2236,19 @@ function rmxMount(){
     + '#rmxTabs button{flex:1}#rmxTabs button.on{background:#0f7a4a;color:#fff;border-color:#0f7a4a}'
     + '#rmxBox select,#rmxBox button{font:inherit;padding:9px 10px;border:1px solid #9aa3b5;border-radius:8px;flex:1 1 160px}'
     + 'body:not(.rmx-in) #rmxBox{display:none}'
+    // দেখার জিনিস (তালিকা, সারণি, ট্রান্সক্রিপ্ট, প্রিন্ট) শুধু "ফলাফল দেখুন" ট্যাবে; সেভের বার্তা সব ট্যাবে
+    + 'body:not(.rmx-view) #pubBox>:not(#pubMsg),body:not(.rmx-view) #report,body:not(.rmx-view) #trans,body:not(.rmx-view) #rollBox,body:not(.rmx-view) #trBox,body:not(.rmx-view) .rmx-v,body:not(.rmx-view) #print,body:not(.rmx-view) #dl,body:not(.rmx-view) #sortBox,body:not(.rmx-view) #skipBox,body:not(.rmx-view) #tcolBox,body:not(.rmx-view) #promoBox{display:none !important}'
+    + 'body.rmx-view #saveBox,body.rmx-view #drop,body.rmx-view #sheetBox,body.rmx-view #ctrl h3{display:none !important}'
     + '#tbl thead th.ex,#tbl thead th.rs,#tblc thead th.ex,#tblc thead th.rs{white-space:normal;line-height:1.2;overflow-wrap:anywhere;word-break:keep-all;vertical-align:middle}'
     + '@media print{#tbl thead th.ex,#tbl thead th.rs{font-size:14px !important}}'
     + 'html.pm #tbl thead th.ex,html.pm #tbl thead th.rs{font-size:14px !important;white-space:normal}'
     + '</style>');
 
-  pub.insertAdjacentHTML('afterend',
+  pub.insertAdjacentHTML('beforebegin',
       '<div class="panel no-print adm-only" id="rmxTabs"><div class="row" style="margin:0;gap:8px">'
     + '<button type="button" id="rmxT1" class="on">📄 এক্সেল থেকে</button>'
-    + '<button type="button" id="rmxT2">✍️ ইনপুট থেকে</button></div></div>'
+    + '<button type="button" id="rmxT2">✍️ ইনপুট থেকে</button>'
+    + '<button type="button" id="rmxT3">👁️ ফলাফল দেখুন</button></div></div>'
     + '<div class="panel no-print adm-only" id="rmxBox"><div class="row" style="margin:0;gap:8px">'
     + '<select id="rmxE"></select><select id="rmxC"></select>'
     + '<button type="button" id="rmxGo">✅ সাবমিট</button></div>'
@@ -2391,14 +2401,15 @@ function rmxMount(){
     g('rmxE').value = names.includes(ke) ? ke : '';
     g('rmxC').value = kc;
   };
-  const pick = input => {
-    doc.body.classList.toggle('rmx-in', input);
-    g('rmxT1').classList.toggle('on', !input);
-    g('rmxT2').classList.toggle('on', input);
-    if (input) fill();
+  const pick = n => {
+    doc.body.classList.toggle('rmx-in', n === 2);
+    doc.body.classList.toggle('rmx-view', n === 3);
+    [1, 2, 3].forEach(i => g('rmxT' + i).classList.toggle('on', i === n));
+    if (n === 2) fill();
   };
-  g('rmxT1').onclick = () => pick(false);
-  g('rmxT2').onclick = () => pick(true);
+  [1, 2, 3].forEach(i => { g('rmxT' + i).onclick = () => pick(i); });
+  const vl = g('view') && g('view').closest('label');
+  if (vl) vl.classList.add('rmx-v');
   g('rmxGo').onclick = async () => {
     const btn = g('rmxGo'), say = (t, ok) => { g('rmxMsg').textContent = t; g('rmxMsg').style.color = ok ? '#0f7a4a' : '#b42318'; };
     btn.disabled = true; say('সেভ হচ্ছে...', true);
@@ -2949,8 +2960,8 @@ function prLoad(){
       if (run !== prRun) return;
       prY = parseInt(enDigits(String(win.document.getElementById('yr').value)), 10) || new Date().getFullYear();
       const rank = r => r.status === 'pass' ? 0 : r.status === 'fail' ? r.failN : 999;
-      prRows = win.__results.rows.map(r => ({roll: +r.roll, name: r.name || '', rank: rank(r), total: r.total}))
-        .sort((a,b) => a.rank - b.rank || (a.rank ? 0 : b.total - a.total) || a.roll - b.roll);
+      prRows = win.__results.rows.map(r => ({roll: +r.roll, name: r.name || '', rank: rank(r), total: r.total, gpa: r.status === 'pass' ? +r.gpa || 0 : 0}))
+        .sort((a,b) => a.rank - b.rank || b.gpa - a.gpa || b.total - a.total || a.roll - b.roll);
       prKey = exam + '|' + cls;
       prRender();
     } catch (e) { console.error(e); if (run === prRun) prNote('❌ ' + e.message, true); }
@@ -2969,15 +2980,15 @@ function prRender(){
   const count = {}; prRows.forEach(r => count[r.rank] = (count[r.rank] || 0) + 1);
   let cur = null;
   $('prList').innerHTML = `<div class="mu">${next ? esc(next) + ', ' + bn(prY + 1) + ' সালে উঠবে। ' : 'এটি শেষ শ্রেণি, প্রোমোশন নেই। '}দেওয়া হয়েছে: ${bn(prRows.filter(r => prDone(prStu(r.roll))).length)} / ${bn(prRows.length)} জন</div>` + prRows.map((r, i) => {
-    const s = prStu(r.roll), done = prDone(s), serial = r.rank === 0 ? i + 1 : 0;
-    const head = r.rank !== cur ? `<div class="gh"><span>${lab(cur = r.rank)}</span><span class="mu">${bn(count[r.rank])} জন</span></div>` : '';
+    const s = prStu(r.roll), done = prDone(s), serial = prSerial(r, i);
+    const head = r.rank !== cur ? `<div class="gh"><span>${lab(cur = r.rank)}</span><span class="mu">${bn(count[r.rank])} জন</span></div>` + (next ? `<button class="ed" onclick="prAll(this, ${r.rank})" style="width:100%;margin:6px 0">🚀 ${lab(r.rank)}: সবাইকে একসাথে প্রমোশন</button>` : '') : '';
     const btn = !s ? '<span class="mu">ছাত্র তালিকায় নেই</span>'
       : done ? `<button class="del" onclick="prUndo('${s.id}', this)">↩️ Cancel</button>`
       : !next ? ''
       : serial ? `<button class="ed" onclick="prSet('${s.id}', ${serial}, this)">🚀 প্রোমোশন</button>`
       : `<input type="text" inputmode="numeric" placeholder="নতুন রোল" aria-label="নতুন রোল" value="${esc(prTyped[r.roll] || '')}" oninput="prTyped[${r.roll}] = this.value" style="width:90px;margin:0 6px 0 0"><button class="ed" onclick="prManual('${s.id}', ${r.roll}, this)">🚀 প্রোমোশন</button>`;
     const info = done ? `${bn(s.year)} সাল, ${esc(s.class)}, রোল ${bn(s.roll)}` : serial && next ? 'নতুন রোল: ' + bn(serial) : '';
-    return head + `<div class="row"><div><span class="roll">${bn(r.roll)}</span> <b>${esc(r.name || (s && s.name) || '—')}</b>${done ? ' ✅' : ''}${info ? `<div class="mu">${info}</div>` : ''}</div><div style="white-space:nowrap">${btn}</div></div>`;
+    return head + `<div class="row"><div><span class="roll">${bn(r.roll)}</span> <b>${esc(r.name || (s && s.name) || '—')}</b>${done ? ' ✅' : ''}${r.rank === 999 ? '' : `<div class="mu">${r.rank === 0 ? 'GPA: ' + bn(r.gpa.toFixed(2)) + ', ' : ''}মোট নম্বর: ${bn(r.total)}</div>`}${info ? `<div class="mu">${info}</div>` : ''}</div><div style="white-space:nowrap">${btn}</div></div>`;
   }).join('');
 }
 // নতুন শ্রেণিতে ওই সালে রোলটি অন্য কারও আছে কি না
@@ -2989,11 +3000,54 @@ function prManual(id, roll, btn){
   if (n <= passed) return showMsg('১ থেকে ' + bn(passed) + ' রোল উত্তীর্ণদের জন্য। এর পরের রোল দিন');
   prSet(id, n, btn);
 }
+// অটো রোল: "সবার অটো" হলে পুরো তালিকার ক্রম, নইলে শুধু উত্তীর্ণদের
+const prSerial = (r, i) => $('prM').value === 'auto' || r.rank === 0 ? i + 1 : 0;
+const prData = (st, roll) => ({class: prNext(), roll, year: prY + 1, ['hist.' + prY]: {class: st.class, roll: +st.roll}});
+// একটি সেকশন: নতুনদের প্রোমোশন, আগে প্রমোটেডদের শুধু রোল আপডেট (নতুন এন্ট্রি হয় না)
+async function prAll(btn, rank){
+  const next = prNext();
+  if (!next) return;
+  let list = [];
+  const skip = [], ids = new Set();
+  prRows.forEach((r, i) => {
+    if (r.rank !== rank) return;
+    const s = prStu(r.roll), n = i + 1, old = 'রোল ' + bn(r.roll) + ': ';
+    if (!s) return skip.push(old + 'ছাত্র তালিকায় নেই');
+    if (ids.has(s.id)) return skip.push(old + 'একই ছাত্র দুইবার');
+    ids.add(s.id);
+    const done = prDone(s);
+    if (done && +s.year !== prY + 1) return skip.push(old + 'পরের সালেও প্রোমোশন হয়ে গেছে');
+    if (done && +s.roll === n) return;
+    list.push({s, n, done, old});
+  });
+  // যাদের রোল বদলাচ্ছে না, তাদের রোল অন্যকে দেওয়া যাবে না
+  for (let again = true; again;) {
+    const moving = new Set(list.map(x => x.s.id));
+    const bad = list.find(x => students.some(t => !moving.has(t.id) && t.class === next && stuY(t) === prY + 1 && +t.roll === x.n));
+    again = !!bad;
+    if (bad) { skip.push(bad.old + 'নতুন রোল ' + bn(bad.n) + ' অন্য কারও নামে আছে'); list = list.filter(x => x !== bad); }
+  }
+  const note = skip.length ? '\n\nবাদ যাবে ' + bn(skip.length) + ' জন:\n' + skip.slice(0, 10).join('\n') + (skip.length > 10 ? '\n...' : '') : '';
+  if (!list.length) return showMsg('নতুন করে কিছু করার নেই' + note);
+  const up = list.filter(x => x.done).length;
+  if (!confirm(next + ' শ্রেণি (' + bn(prY + 1) + ')\nনতুন প্রোমোশন: ' + bn(list.length - up) + ' জন\nরোল আপডেট: ' + bn(up) + ' জন\nকরবেন?' + note)) return;
+  const ops = list.map(x => ({id: x.s.id, data: x.done ? {roll: x.n} : prData(x.s, x.n)}));
+  btn.disabled = true;
+  try {
+    for (let i = 0; i < ops.length; i += 400) {
+      const b = db.batch();
+      ops.slice(i, i + 400).forEach(o => b.update(db.collection('students').doc(o.id), o.data));
+      await guard(b.commit());
+    }
+    showMsg('✅ ' + bn(ops.length) + ' জনের প্রোমোশন হয়েছে');
+  } catch (e) { fail(e); }
+  btn.disabled = false;
+}
 function prSet(id, roll, btn){
   const st = students.find(x => x.id === id), next = prNext();
   if (!st || !next) return;
   if (prTaken(roll, id)) return showMsg(bn(prY + 1) + ' সালে ' + next + ' শ্রেণিতে রোল ' + bn(roll) + ' আগেই দেওয়া হয়েছে');
-  prWrite(id, {class: next, roll, year: prY + 1, ['hist.' + prY]: {class: st.class, roll: +st.roll}}, btn);
+  prWrite(id, prData(st, roll), btn);
 }
 function prUndo(id, btn){
   const st = students.find(x => x.id === id), h = st && st.hist && st.hist[prY];
