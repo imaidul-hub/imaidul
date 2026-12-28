@@ -276,7 +276,7 @@ body.sl-leave{opacity:0;transition:opacity .18s ease}
         <input type="date" id="tdm">
         <div class="mu">🎂 জন্ম তারিখ (ঐচ্ছিক)</div>
         <input type="date" id="tdb">
-        <div class="mu">📷 ছবি (ঐচ্ছিক) — ঠিক ৩০০×৩০০ পিক্সেল, সর্বোচ্চ ৫০০ কেবি (JPG/PNG/WebP)</div>
+        <div class="mu">📷 ছবি (ঐচ্ছিক) — যেকোনো মাপের ১:১ (বর্গাকার) ছবি দিন; নিজে থেকেই ৩০০×৩০০ পিক্সেল ও ১০০ কেবির মধ্যে হবে (JPG/PNG/WebP)</div>
         <div style="display:flex;align-items:center;gap:10px">
           <img id="tphv" class="hide" alt="" style="width:64px;height:64px;border-radius:50%;object-fit:cover;border:1px solid var(--bd);flex:none">
           <input type="file" id="tph" accept="image/jpeg,image/png,image/webp" onchange="pickPhoto(this,'t')">
@@ -343,7 +343,7 @@ body.sl-leave{opacity:0;transition:opacity .18s ease}
         <input id="sf" placeholder="পিতার নাম (ঐচ্ছিক)">
         <input id="smo" placeholder="মায়ের নাম (ঐচ্ছিক)">
         <div class="mu">🎂 ছাত্র/ছাত্রীর জন্ম তারিখ (ঐচ্ছিক)</div><input id="sdob" type="date">
-        <div class="mu">📷 ছবি (ঐচ্ছিক) — ঠিক ৩০০×৩০০ পিক্সেল, সর্বোচ্চ ১০০ কেবি (JPG/PNG/WebP)</div>
+        <div class="mu">📷 ছবি (ঐচ্ছিক) — যেকোনো মাপের ১:১ (বর্গাকার) ছবি দিন; নিজে থেকেই ৩০০×৩০০ পিক্সেল ও ১০০ কেবির মধ্যে হবে (JPG/PNG/WebP)</div>
         <div style="display:flex;align-items:center;gap:10px">
           <img id="sphv" class="hide" alt="" style="width:64px;height:64px;border-radius:50%;object-fit:cover;border:1px solid var(--bd);flex:none">
           <input type="file" id="sph" accept="image/jpeg,image/png,image/webp" onchange="pickPhoto(this,'s')">
@@ -888,7 +888,7 @@ function startData(){
 }
 
 // --- শিক্ষক ---
-const PH = {t: {img: null, mode: 'keep', max: 500}, s: {img: null, mode: 'keep', max: 100}};   // mode: keep = বদল নেই, new = নতুন ছবি, remove = ছবি মুছবে
+const PH = {t: {img: null, mode: 'keep', max: 100}, s: {img: null, mode: 'keep', max: 100}};   // mode: keep = বদল নেই, new = নতুন ছবি, remove = ছবি মুছবে
 const PH_SIZE = 300;
 const okPhoto = u => typeof u === 'string' && u.startsWith('data:image/');
 function showPhoto(k, src){
@@ -903,14 +903,17 @@ function pickPhoto(inp, k){
   const maxKB = PH[k].max;
   const bad = m => { inp.value = ''; showMsg('❌ ' + m); };
   if (!/^image\/(jpeg|png|webp)$/.test(f.type)) return bad('শুধু JPG, PNG বা WebP ছবি দিন');
-  if (f.size > maxKB * 1024) return bad('ছবির সাইজ ' + bn(Math.round(f.size / 1024)) + ' কেবি; সর্বোচ্চ ' + bn(maxKB) + ' কেবি হতে হবে');
   const url = URL.createObjectURL(f), im = new Image();
   im.onload = () => {
     URL.revokeObjectURL(url);
-    if (im.naturalWidth !== PH_SIZE || im.naturalHeight !== PH_SIZE) return bad('ছবির মাপ ' + bn(im.naturalWidth) + '×' + bn(im.naturalHeight) + ' পিক্সেল; ঠিক ৩০০×৩০০ হতে হবে');
+    const w = im.naturalWidth, h = im.naturalHeight;
+    if (Math.abs(w - h) > Math.max(w, h) * 0.01)
+      return bad('ছবির মাপ ' + bn(w) + '×' + bn(h) + ' পিক্সেল; ১:১ (বর্গাকার) ছবি দিন');
     const c = document.createElement('canvas'); c.width = c.height = PH_SIZE;
-    const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, PH_SIZE, PH_SIZE); g.drawImage(im, 0, 0);
-    PH[k].img = c.toDataURL('image/jpeg', 0.9); PH[k].mode = 'new'; showPhoto(k, PH[k].img);
+    const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, PH_SIZE, PH_SIZE); g.imageSmoothingQuality = 'high'; g.drawImage(im, 0, 0, PH_SIZE, PH_SIZE);
+    let q = 0.92, out = c.toDataURL('image/jpeg', q);
+    while ((out.length - out.indexOf(',') - 1) * 0.75 > maxKB * 1024 && q > 0.4) out = c.toDataURL('image/jpeg', q -= 0.08);
+    PH[k].img = out; PH[k].mode = 'new'; showPhoto(k, PH[k].img);
     $('toast').classList.add('hide');
   };
   im.onerror = () => { URL.revokeObjectURL(url); bad('ছবিটি পড়া যায়নি'); };
