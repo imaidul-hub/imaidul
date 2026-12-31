@@ -93,5 +93,6 @@ d.split(';').forEach(s=>{
 function show(){const v=location.hash==='#verbs';document.getElementById('verbs').hidden=!v;document.getElementById('home').hidden=v;tts?.cancel();scrollTo(0,0)}
 addEventListener('hashchange',show);show();
 </script>
+<script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});</script>
 </body>
 </html>

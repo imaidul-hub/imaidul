@@ -1,0 +1,21 @@
+const CACHE='words-v1',FILES=['./','index.html','talking-verbs.html'];
+self.addEventListener('install',e=>{
+  e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES.map(f=>new Request(f,{cache:'reload'})))));
+  self.skipWaiting();
+});
+self.addEventListener('activate',e=>e.waitUntil(clients.claim()));
+// অনলাইনে থাকলে নতুন ফাইল আনে, না থাকলে জমা রাখা কপি দেখায়
+self.addEventListener('fetch',e=>{
+  const r=e.request;
+  if(r.method!='GET'||new URL(r.url).origin!=location.origin)return;
+  e.respondWith((async()=>{
+    const c=await caches.open(CACHE);
+    try{
+      const res=await fetch(r.url,{cache:'no-cache'});
+      if(res.ok)await c.put(r,res.clone());
+      return res;
+    }catch(err){
+      return (await c.match(r,{ignoreSearch:true}))||Response.error();
+    }
+  })());
+});
