@@ -1,6 +1,6 @@
-const CACHE='words-v1',FILES=['./','index.html','talking-verbs.html'];
+const CACHE='words-v3',FILES=['./','index.html','talking-verbs.html','talking-nouns.html','talking-adjectives.html'];
 self.addEventListener('install',e=>{
-  e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES.map(f=>new Request(f,{cache:'reload'})))));
+  e.waitUntil(caches.open(CACHE).then(c=>Promise.allSettled(FILES.map(f=>c.add(new Request(f,{cache:'reload'}))))));
   self.skipWaiting();
 });
 self.addEventListener('activate',e=>e.waitUntil(clients.claim()));
