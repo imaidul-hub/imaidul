@@ -34,7 +34,7 @@ button.on{background:var(--hi);color:var(--hink)}
 </head>
 <body>
 <header id="nav">
-<button id="back" type="button" aria-label="Back" hidden>←</button>
+<button id="back" type="button" aria-label="Back">←</button>
 <h1>Important 60 Verbs</h1>
 <button id="refresh" type="button" aria-label="Refresh">⟳</button>
 </header>
@@ -153,8 +153,7 @@ function result(){
 const q=document.createElement('button');q.id='qb';q.textContent='🎯 কুইজ দাও';q.onclick=start;
 document.getElementById('grid').before(q);
 const back=document.getElementById('back');
-new MutationObserver(()=>back.hidden=box.hidden).observe(box,{attributes:true,attributeFilter:['hidden']});
-back.onclick=()=>{tts?.cancel();close()};
+back.onclick=()=>{tts?.cancel();if(box.hidden)location.href='index.html';else close()};
 document.getElementById('refresh').onclick=()=>{
   tts?.cancel();
   if(!box.hidden)return start();
