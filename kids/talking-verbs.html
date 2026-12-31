@@ -63,5 +63,85 @@ d.split(';').forEach(s=>{
   grid.append(b);
 });
 </script>
+<style>
+#qb{display:block;margin:12px auto;padding:14px 32px;font-size:20px;font-weight:bold;border:0;border-radius:999px;background:#0f7a4a;color:#fff}
+#quiz{position:fixed;inset:0;z-index:99;overflow:auto;background:#eef7ff;color:#14293d;text-align:center;padding:20px;font-family:sans-serif}
+#quiz[hidden]{display:none}
+#quiz button{display:block;width:100%;max-width:360px;margin:10px auto;padding:14px;font-size:20px;border:2px solid #9bb8d3;border-radius:14px;background:#fff;color:#14293d}
+#quiz button.sel{border-color:#14293d;background:#d6e4f5;font-weight:700}#quiz button.sel::before{content:'✔ '}
+#quiz button:disabled{opacity:.5}
+#quiz .pic{font-size:72px;margin:8px}
+#quiz .nav{display:flex;gap:10px;max-width:360px;margin:16px auto}
+#quiz .nav button{flex:1;min-width:0;margin:0;padding:14px 4px;font-size:18px;font-weight:700;border:0;color:#fff}
+#quiz .nav .prev{background:#b84a00}#quiz .nav .next{background:#0f7a4a}
+#quiz:not([hidden]):has(.res){display:flex}
+#quiz .res{margin:auto;width:100%;max-width:400px;box-sizing:border-box;padding:24px 20px;background:#fff;border:4px solid #2f6fd0;border-radius:24px;box-shadow:0 8px 24px #14293d33}
+#quiz .res h2{font-size:28px;margin:8px}#quiz .res .mark{font-size:88px;font-weight:800;color:#2f6fd0;line-height:1.2}#quiz .res p{font-size:22px}
+</style>
+<div id="quiz" hidden></div>
+<script>
+(()=>{
+const all=d.split(';').map(s=>s.split(',')),box=document.getElementById('quiz');
+const speak=t=>{if(!window.speechSynthesis)return;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='en-US';u.rate=.8;speechSynthesis.speak(u)};
+const mix=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+let list,n,score,picks,sets;
+function el(tag,text,cls){const e=document.createElement(tag);e.textContent=text;if(cls)e.className=cls;box.append(e);return e}
+function close(){box.hidden=true}
+function start(){list=mix(all).slice(0,5);n=score=0;picks=[];sets=list.map(q=>mix([q,...mix(all.filter(v=>v[0]!=q[0])).slice(0,3)]));box.hidden=false;ask()}
+function ask(){
+  box.textContent='';box.scrollTop=0;
+  if(n==list.length){score=list.filter((q,i)=>picks[i]==q[0]).length;return result()}
+  const [en,bn,pic]=list[n];
+  el('p',`প্রশ্ন ${n+1}/${list.length}`);el('div',pic,'pic');el('h2',`"${bn}" এর ইংরেজি কী?`);
+  let next;
+  const mark=()=>opts.forEach(x=>{const on=x.textContent===picks[n];x.className=on?'sel':'';x.setAttribute('aria-pressed',on)});
+  const opts=sets[n].map(v=>{
+    const o=el('button',v[0]);
+    o.onclick=()=>{speak(v[0]);picks[n]=v[0];mark();next.disabled=false};
+    return o;
+  });
+  mark();
+  const row=el('div','','nav');
+  const prev=el('button','⬅️ আগের প্রশ্ন','prev');prev.disabled=n==0;prev.onclick=()=>{n--;ask()};
+  next=el('button',n==list.length-1?'শেষ করো 🏁':'পরের প্রশ্ন ➡️','next');next.disabled=!picks[n];
+  next.onclick=()=>{n++;ask()};
+  row.append(prev,next);
+  el('button','বন্ধ করুন').onclick=close;
+}
+let ac;
+function jingle(sc){
+  const A=window.AudioContext||window.webkitAudioContext;if(!A)return;
+  ac=ac||new A();ac.resume();
+  const [type,notes]=sc==5?['triangle',[[523,0,.15],[659,.15,.15],[784,.3,.15],[1047,.45,.2],[784,.68,.12],[1047,.82,.6]]]
+    :sc>=3?['sine',[[523,0,.2],[659,.22,.2],[784,.44,.45]]]
+    :['sawtooth',[[311,0,.3],[277,.32,.3],[247,.64,.3],[196,.96,.7]]];
+  notes.forEach(([f,t,len])=>{
+    const o=ac.createOscillator(),g=ac.createGain(),at=ac.currentTime+t;
+    o.type=type;o.frequency.value=f;
+    g.gain.setValueAtTime(type=='sawtooth'?.12:.3,at);g.gain.exponentialRampToValueAtTime(.001,at+len);
+    o.connect(g).connect(ac.destination);o.start(at);o.stop(at+len);
+  });
+}
+function result(){
+  const p=Math.round(score/list.length*100),bang=x=>String(x).replace(/\d/g,c=>'০১২৩৪৫৬৭৮৯'[c]);
+  const card=el('div','','res');
+  const add=(tag,text,cls)=>{const e=el(tag,text,cls);card.append(e);return e};
+  const msg=p>=80?'বাহ! চমৎকার!':p>=50?'ভালো হয়েছে, আরও চেষ্টা করো।':'আবার শিখে চেষ্টা করো।';
+  add('div',p>=80?'🏆':p>=50?'👏':'💪','pic');add('h2','তোমার নম্বর');
+  add('div',`${bang(score)}/${bang(list.length)}`,'mark');add('p',msg);
+  const tell=()=>{
+    if(!tts)return;tts.cancel();
+    if(!voices.length||voices.some(v=>v.lang.startsWith('bn')))say(`তুমি ${bang(list.length)} নম্বরের মধ্যে ${bang(score)} নম্বর পেয়েছো। ${msg}`,'bn-BD');
+    else say(`You got ${score} out of ${list.length}.`,'en-US');
+  };
+  add('button','আবার কুইজ দাও').onclick=start;add('button','শেখায় ফিরে যাও').onclick=close;
+  if(tts)tts.cancel();
+  jingle(score);
+  setTimeout(()=>{if(!box.hidden&&card.isConnected)tell()},1800);
+}
+const q=document.createElement('button');q.id='qb';q.textContent='🎯 কুইজ দাও';q.onclick=start;
+document.getElementById('grid').before(q);
+})();
+</script>
 </body>
 </html>
