@@ -1,1 +1,415 @@
-এই পেইজের কাজ চলছে....
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=10, user-scalable=yes">
+<title>মাদ্রাসার রুটিন</title>
+<style>
+:root{--bg:#f4f8f5;--card:#fff;--tx:#17241c;--mu:#62736a;--pr:#0f7a4a;--pr2:#0b5c37;--gd:#c9a227;--bd:#dbe7df;--soft:#e9f3ed}
+@media(prefers-color-scheme:dark){:root{--bg:#0e1712;--card:#16231b;--tx:#e6f0ea;--mu:#94a89c;--pr:#34b57a;--bd:#254033;--soft:#1d3226}}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Noto Sans Bengali","Hind Siliguri",system-ui,sans-serif;background:var(--bg);color:var(--tx);line-height:1.45}
+.bar{background:var(--pr2);color:#fff;padding:12px 14px;display:flex;justify-content:space-between;align-items:center;border-bottom:3px solid var(--gd)}
+.bar a{color:#fff;text-decoration:none;background:#fff3;border-radius:8px;padding:6px 12px;font-size:13px}
+.wrap{max-width:960px;margin:0 auto;padding:12px}
+.hide{display:none!important}
+.tabs,.days{display:flex;gap:6px;margin-bottom:10px}
+.days{overflow-x:auto}
+button,select{font:inherit;color:var(--tx);background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:9px 12px;cursor:pointer}
+.tabs button{flex:1;font-weight:700}
+.days button{flex:1;white-space:nowrap;font-size:14px}
+button[aria-selected="true"]{background:var(--pr);border-color:var(--pr);color:#fff}
+select{width:100%;margin-bottom:10px}
+.info{color:var(--mu);font-size:14px;margin:0 0 8px}
+.tw{overflow:hidden;-webkit-text-size-adjust:none;text-size-adjust:none;border:1px solid var(--bd);border-radius:12px;background:var(--card)}
+thead th:first-child{width:7em}
+table{table-layout:fixed;border-collapse:collapse;width:960px;transform-origin:0 0;font-size:12px;text-align:center}
+th,td{border:1px solid var(--bd);padding:6px;vertical-align:middle}
+thead th{background:var(--soft)}
+thead small{display:block;font-weight:400;color:var(--mu);white-space:nowrap}
+tbody th{background:var(--soft);min-width:84px;max-width:110px}
+td b{display:block}
+td span{color:var(--mu);font-size:11px;display:block}
+td div+div{border-top:1px dashed var(--bd);margin-top:5px;padding-top:5px}
+.acts{display:flex;gap:6px;margin-top:10px}.acts button{flex:1;font-weight:700;padding:5px 4px}
+#pop{position:fixed;inset:0;background:#0008;display:flex;align-items:flex-end;justify-content:center;padding:12px;z-index:9}
+#pop>div{background:var(--card);border-radius:16px;padding:14px;width:100%;max-width:420px;display:grid;gap:8px;text-align:center}
+#pi{display:none}
+.acts button,#popL button{background:#1565c0;border-color:#1565c0;color:#fff}
+.acts button[onclick*="save"],#popL button[onclick*="save"]{background:#0f7a4a;border-color:#0f7a4a}
+#popL{display:grid;grid-template-columns:1fr 1fr;gap:8px}#popL button{padding:5px 6px}
+.sheet .hd{font-size:1.3em;margin-bottom:8px}.sheet .hd small{font-size:.75em}
+.sheet table{font-size:1em;table-layout:fixed}.sheet thead th:first-child{width:6.5em}.sheet th,.sheet td{padding:5px 2px}.sheet td span{font-size:.85em}.sheet tbody th{min-width:0;max-width:9em}
+#ph{display:none}
+.msg{text-align:center;padding:24px 12px}
+/* জেব্রা ডিজাইন: একটি পরপর সারি গাঢ় রঙে, মাথার সারি সবুজ */
+thead th{background:#0f7a4a;color:#fff}thead small{color:#e3f3ea}
+tbody tr:nth-child(even) th,tbody tr:nth-child(even) td{background:var(--zb,#e4f1e9)}
+tbody tr:nth-child(odd) th,tbody tr:nth-child(odd) td{background:var(--card)}
+@media(prefers-color-scheme:dark){:root{--zb:#213a2c}}
+/* শ্রেণি / বার কলাম: জেব্রার চেয়ে একটু গাঢ় সবুজ */
+tbody tr:nth-child(odd) th{background:var(--c1,#c3e1ce);color:var(--tx)}
+tbody tr:nth-child(even) th{background:var(--c2,#a8d3b9);color:var(--tx)}
+@media(prefers-color-scheme:dark){:root{--c1:#2b4a38;--c2:#365c46}}
+@media print{:root{--c1:#c3e1ce;--c2:#a8d3b9}}
+@media print{
+@page{size:A4 landscape;margin:7mm}
+:root{--bg:#fff;--card:#fff;--tx:#000;--mu:#333;--bd:#777;--soft:#eee;--zb:#e4f1e9}
+.bar,.tabs,.days,select,.acts,#pop,#sync{display:none!important}
+#ph{display:block;text-align:center;margin-bottom:6px}
+.wrap{max-width:none;padding:0}.tw{overflow:visible;border:0;height:auto!important}
+table{width:100%;transform:none!important;font-size:11px}tr{break-inside:avoid}
+*{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+body.pimg .wrap{display:none}body.pimg #pi{display:block;width:100%;max-height:196mm;object-fit:contain}
+}
+/* সকল শিক্ষকের PDF: খুব হালকা রং ও কালো লেখা (সাদা-কালো প্রিন্টের উপযোগী) */
+.sheet.lite thead th{background:#edf5f0;color:#000}.sheet.lite thead small,.sheet.lite td span{color:#000}
+.sheet.lite tbody tr th{background:#f3f8f5;color:#000}.sheet.lite tbody tr td{background:#fff}
+.sheet.lite th,.sheet.lite td{border-color:#555}
+</style>
+</head>
+<body>
+<img id="pi" alt="">
+<div id="pop" class="hide" onclick="if(event.target===this)closePop()"><div><b id="popT"></b><div id="popL"></div><button onclick="closePop()">বাতিল</button></div></div>
+<div class="bar"><b>🗓️ মাদ্রাসার রুটিন</b><a href="index.html">হোম</a></div>
+<div class="wrap">
+  <div id="msg" class="msg">রুটিন লোড হচ্ছে…</div>
+  <div id="main" class="hide">
+    <div class="tabs" role="tablist">
+      <button id="t0" role="tab" onclick="setView(0)">📚 ক্লাস রুটিন</button>
+      <button id="t1" role="tab" onclick="setView(1)">👨‍🏫 শিক্ষক অনুসারে</button>
+    </div>
+    <select id="cs" onchange="cls=this.value;render()" aria-label="শ্রেণি"></select>
+    <select id="ts" onchange="tid=this.value;render()" aria-label="শিক্ষক"></select>
+    <div class="days" id="days"></div>
+    <div id="ph"></div>
+    <p class="info" id="sync"></p>
+    <p class="info" id="info"></p>
+    <div class="tw" id="tb"></div>
+    <div class="acts"><button onclick="openPop('save')">📥 ডাউনলোড</button><button onclick="openPop('share')">📤 শেয়ার</button></div>
+  </div>
+</div>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script>
+
+const $ = id => document.getElementById(id);
+const bn = s => String(s).replace(/\d/g, d => '০১২৩৪৫৬৭৮৯'[d]);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const DAYS = ['রবিবার','সোমবার','মঙ্গলবার','বুধবার','বৃহস্পতিবার','শুক্রবার','শনিবার'];
+const ORDER = [6,0,1,2,3,4,5];
+const CLASSES = [...['১ম','১ম–২য়','২য়','৩য়','৪র্থ','৫ম'].map(x => 'ইবতেদায়ী ' + x + ' শ্রেণি'), ...['৬ষ্ঠ','৭ম','৮ম','৯ম','১০ম'].map(x => 'দাখিল ' + x + ' শ্রেণি'), 'আলিম ১ম বর্ষ','আলিম ২য় বর্ষ','ফাজিল ১ম বর্ষ','ফাজিল ২য় বর্ষ','ফাজিল ৩য় বর্ষ'].map(x => x.normalize('NFC'));
+let teachers = [], rts = [], pts = [], view = 0, cls = '', tid = '', day = new Date().getDay(), ready = {};
+
+const time = t => { if (!t) return ''; const [h, m] = t.split(':').map(Number); return bn((h % 12 || 12) + ':' + String(m).padStart(2, '0')); };
+const tname = id => (teachers.find(t => t.id === id) || {}).name || '';
+const rank = c => { const i = CLASSES.indexOf(c.normalize('NFC')); return i < 0 ? 99 : i; };
+const usedDays = () => ORDER.filter(d => rts.some(r => r.day === d));
+const periods = () => [...new Set([...pts.map(p => +p.period), ...rts.map(r => r.period)])].filter(Boolean).sort((a, b) => a - b);
+const classes = () => [...new Set(rts.map(r => r.class))].sort((a, b) => rank(a) - rank(b) || a.localeCompare(b, 'bn'));
+
+function table(corner, rows, cell){
+  const P = periods();
+  const head = P.map(n => { const p = pts.find(x => +x.period === n) || rts.find(r => r.period === n) || {}; return `<th>${bn(n)}ম ঘণ্টা<small>${time(p.start)}–${time(p.end)}</small></th>`; }).join('');
+  return `<table><thead><tr><th>${corner}</th>${head}</tr></thead><tbody>` + rows.map(([key, label]) =>
+    `<tr><th>${esc(label)}</th>` + P.map(n => `<td>${cell(key, n).map(([a, b]) => `<div><b>${esc(a)}</b><span>${esc(b)}</span></div>`).join('') || '—'}</td>`).join('') + '</tr>').join('') + '</tbody></table>';
+}
+const room = r => r.room ? ' • রুম ' + r.room : '';
+function setView(v){ view = v; render(); }
+function setDay(d){ day = d; render(); }
+function render(){
+  if (!ready.teachers || !ready.routines) return;
+  if (!rts.length) return show('এখনো কোনো রুটিন যোগ করা হয়নি। অ্যাডমিন প্যানেল থেকে রুটিন আপলোড করুন।');
+  $('msg').classList.add('hide'); $('main').classList.remove('hide');
+  const D = usedDays(), C = classes();
+  const T = teachers.filter(t => rts.some(r => r.teacherId === t.id)).sort((a, b) => String(a.name).localeCompare(String(b.name), 'bn'));
+  if (!D.includes(day)) day = D[0];
+  if (cls && !C.includes(cls)) cls = '';
+  if (!T.some(t => t.id === tid)) tid = T.length ? T[0].id : '';
+  $('t0').setAttribute('aria-selected', view === 0); $('t1').setAttribute('aria-selected', view === 1);
+  $('cs').innerHTML = '<option value="">সব শ্রেণি (এক দিনের রুটিন)</option>' + C.map(c => `<option value="${esc(c)}">${esc(c)} (পুরো সপ্তাহ)</option>`).join('');
+  $('ts').innerHTML = T.map(t => `<option value="${t.id}">${esc(t.name)}</option>`).join('');
+  $('cs').value = cls; $('ts').value = tid;
+  $('cs').classList.toggle('hide', view !== 0); $('ts').classList.toggle('hide', view !== 1);
+  const byDay = view === 0 && !cls;
+  $('days').classList.toggle('hide', !byDay);
+  $('days').innerHTML = D.map(d => `<button aria-selected="${d === day}" onclick="setDay(${d})">${DAYS[d]}</button>`).join('');
+  const dayRows = D.map(d => [d, DAYS[d]]);
+  let title, info = '';
+  if (byDay) {
+    title = 'ক্লাস রুটিন — ' + DAYS[day];
+    $('tb').innerHTML = table('শ্রেণি', C.map(c => [c, c]), (c, n) => rts.filter(r => r.day === day && r.class === c && r.period === n).map(r => [r.subject, tname(r.teacherId) + room(r)]));
+  } else if (view === 0) {
+    title = 'ক্লাস রুটিন — ' + cls;
+    $('tb').innerHTML = table('বার', dayRows, (d, n) => rts.filter(r => r.day === d && r.class === cls && r.period === n).map(r => [r.subject, tname(r.teacherId) + room(r)]));
+  } else {
+    const t = T.find(x => x.id === tid) || {}, mine = rts.filter(r => r.teacherId === tid);
+    title = 'শিক্ষকের রুটিন — ' + (t.name || '');
+    info = (t.desig ? t.desig + ' | ' : '') + 'সাপ্তাহিক মোট ক্লাস: ' + bn(mine.length) + 'টি';
+    $('tb').innerHTML = table('বার', dayRows, (d, n) => mine.filter(r => r.day === d && r.period === n).map(r => [r.class, r.subject + room(r)]));
+  }
+  $('info').textContent = info;
+  $('ph').innerHTML = `<b>চাটপাড়া ফাযিল (ডিগ্রি) মাদ্রাসা</b><br>${esc(title)}`;
+  fit();
+}
+// পুরো টেবিল পর্দার প্রস্থে ছোট/বড় করে বসানো
+function fit(){
+  const box = $('tb'), t = box.querySelector('table'); if (!t || !box.clientWidth) return;
+  const k = box.clientWidth / t.offsetWidth;
+  t.style.transform = 'scale(' + k + ')';
+  box.style.height = Math.ceil(t.offsetHeight * k) + 2 + 'px';
+}
+addEventListener('resize', fit);
+if (document.fonts) document.fonts.ready.then(fit);
+// প্রিন্টে রুটিন যতটা সম্ভব এক পাতায় ধরানো
+addEventListener('beforeprint', () => { const w = $('main'); w.style.width = '1020px'; w.style.zoom = Math.min(1, 685 / w.offsetHeight); });
+addEventListener('afterprint', () => { document.body.classList.remove('pimg'); const w = $('main'); w.style.width = w.style.zoom = ''; fit(); });
+// ---- ডাউনলোড / প্রিন্ট / শেয়ার ----
+const LIB = 'https://cdnjs.cloudflare.com/ajax/libs/';
+const libs = {};
+const loadJs = src => libs[src] || (libs[src] = new Promise((ok, no) => {
+  const s = document.createElement('script'); s.src = LIB + src; s.onload = ok;
+  s.onerror = () => { delete libs[src]; s.remove(); no(new Error('ইন্টারনেট সংযোগ দিয়ে আবার চেষ্টা করুন')); };
+  document.head.appendChild(s);
+}));
+const needLibs = () => Promise.all([loadJs('html2canvas/1.4.1/html2canvas.min.js'), loadJs('jspdf/2.5.1/jspdf.umd.min.js')]);
+const title = () => $('ph').querySelector('br').nextSibling.textContent;
+const fileName = ext => title().replace(/[\\/:*?"<>|\s—]+/g, '_') + ext;
+const sheetCss = bw => 'position:absolute;left:-20000px;top:0;text-align:center;background:#fff;color:#000;--card:#fff;--tx:#000;--mu:#333;--bd:#666;--soft:#e9f3ed;--c1:#c3e1ce;--c2:#a8d3b9;--zb:' + (bw ? '#d6d6d6' : '#dcefe3');
+// পর্দার বাইরে হালকা রঙে পুরো রুটিন সাজিয়ে ছবি তোলা
+async function capture(bw){
+  await needLibs();
+  const st = document.createElement('div');
+  st.className = 'sheet';
+  st.style.cssText = sheetCss(bw);
+  st.innerHTML = `<div class="hd">${$('ph').innerHTML}<br><small>${esc($('info').textContent)}</small></div>${$('tb').innerHTML}`;
+  const t = st.querySelector('table'); t.style.cssText = 'width:100%;transform:none';
+  document.body.appendChild(st);
+  // সব সারির উচ্চতা সমান করা (ফাঁকা সারিও); কোনো লেখা ঘর ছাপিয়ে গেলে false
+  const rows = [...t.tBodies[0].rows], cells = [...t.querySelectorAll('th,td')];
+  const even = extra => {
+    rows.forEach(r => r.style.height = '');
+    const h = Math.max(...rows.map(r => r.offsetHeight)) + extra;
+    rows.forEach(r => r.style.height = h + 'px');
+  };
+  const fits = H => { even(0); return st.offsetHeight <= H && st.scrollWidth <= W && cells.every(c => c.scrollWidth <= c.clientWidth + 1); };
+  let W = 1100;
+  try {
+    // পাতার ছাপার জায়গার অনুপাত (283 × 196 মিমি)
+    const R = 283 / 196;
+    let H, fs;
+    for (;;) {
+      H = Math.floor(W / R); st.style.width = W + 'px';
+      // যত বড় অক্ষরে পাতায় ধরে, সেটি বেছে নেওয়া
+      for (fs = 19; fs > 12; fs--) { st.style.fontSize = fs + 'px'; if (fits(H)) break; }
+      st.style.fontSize = fs + 'px';
+      if (fits(H) || W > 3000) break;
+      W += 100;   // সারি বেশি হলে পাতা আনুপাতিকভাবে বড় ধরা
+    }
+    // বাকি ফাঁকা জায়গা টেবিলের সারিগুলোতে ভাগ করে দেওয়া
+    even(Math.max(0, Math.floor((H - st.offsetHeight) / rows.length)));
+    const cv = await html2canvas(st, {scale: 3300 / W, backgroundColor: '#fff'});
+    if (bw) toGray(cv);
+    return cv;
+  }
+  finally { st.remove(); }
+}
+// ছবির প্রতিটি বিন্দুকে ধূসর (গ্রে স্কেল) করা
+function toGray(cv){
+  const g = cv.getContext('2d'), im = g.getImageData(0, 0, cv.width, cv.height), d = im.data;
+  for (let i = 0; i < d.length; i += 4) d[i] = d[i + 1] = d[i + 2] = .299 * d[i] + .587 * d[i + 1] + .114 * d[i + 2];
+  g.putImageData(im, 0, 0);
+}
+let shots = {};
+function getShot(bw){
+  return shots[bw] || (shots[bw] = capture(bw).catch(e => { delete shots[bw]; throw e; }));
+}
+async function makeFile(kind, bw){
+  const cv = await getShot(bw);
+  // A4 ল্যান্ডস্কেপ (297×210 মিমি), মার্জিন 7 মিমি
+  const PW = 297, PH = 210, M = 7;
+  const k = Math.min((PW - 2 * M) / cv.width, (PH - 2 * M) / cv.height);
+  const w = cv.width * k, hh = cv.height * k, x = (PW - w) / 2;
+  let blob;
+  if (kind === 'pdf') {
+    const doc = new jspdf.jsPDF({orientation: 'landscape', unit: 'mm', format: 'a4'});
+    doc.addImage(cv.toDataURL('image/jpeg', .95), 'JPEG', x, M, w, hh);
+    blob = doc.output('blob');
+  } else {
+    const page = document.createElement('canvas'), d = 12;   // প্রতি মিমিতে 12 পিক্সেল (প্রায় 300 DPI)
+    page.width = PW * d; page.height = PH * d;
+    const g = page.getContext('2d');
+    g.fillStyle = '#fff'; g.fillRect(0, 0, page.width, page.height);
+    g.drawImage(cv, x * d, M * d, w * d, hh * d);
+    blob = await new Promise(ok => page.toBlob(ok, 'image/jpeg', .95));
+  }
+  return new File([blob], fileName((bw ? '_সাদাকালো' : '') + (kind === 'pdf' ? '.pdf' : '.jpg')), {type: blob.type});
+}
+const dataUrl = f => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = no; r.readAsDataURL(f); });
+function printNow(){
+  const A = window.AndroidPrint;
+  if (A && A.printNamed) A.printNamed(fileName('')); else if (A && A.print) A.print(); else window.print();
+}
+// প্রিন্টে পাতার মার্জিন @page থেকেই আসে, তাই মার্জিন ছাড়া পুরো রুটিনের ছবি
+async function printSheet(bw){
+  const cv = await getShot(bw);
+  $('pi').src = cv.toDataURL('image/jpeg', .95); await $('pi').decode();
+  document.body.classList.add('pimg');
+  printNow();
+}
+async function act(mode, kind, bw){
+  closePop();
+  const A = window.AndroidPrint;
+  try {
+    const f = await makeFile(kind, bw);
+    // অ্যান্ড্রয়েড অ্যাপ (WebView): অ্যাপের ব্রিজ ব্যবহার
+    if (A) {
+      const fn = mode === 'save' ? (kind === 'pdf' ? 'savePdf' : 'saveImage') : (kind === 'pdf' ? 'sharePdf' : 'shareImage');
+      if (A[fn]) return void A[fn](f.name, await dataUrl(f));
+      // saveImage না থাকলে shareImage দিয়ে গ্যালারিতে সেভ (অ্যাডমিন পেজের মতো)
+      if (fn === 'saveImage' && A.shareImage) return void A.shareImage(f.name, await dataUrl(f));
+      alert('এই সুবিধার জন্য অ্যাপটি আপডেট করতে হবে।' + (mode === 'save' && kind === 'pdf' ? ' এখন যে উইন্ডো খুলবে, সেখানে "Save as PDF" বেছে নিন।' : ''));
+      if (mode === 'save' && kind === 'pdf') await printSheet(bw);
+      return;
+    }
+    if (mode === 'share') {
+      if (navigator.canShare && navigator.canShare({files: [f]})) return await navigator.share({files: [f], title: title()});
+      alert('এই ব্রাউজারে সরাসরি শেয়ার করা যায় না, তাই ফাইলটি ডাউনলোড হচ্ছে।');
+    }
+    const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 30000);
+  } catch (e) { if (e.name !== 'AbortError') alert('করা যায়নি: ' + e.message); }
+}
+// সকল শিক্ষকের রুটিন একটি PDF-এ: A4 পোর্ট্রেট, প্রতি পাতায় ২ জন
+let busyAll = false;
+async function saveAll(){
+  closePop();
+  if (busyAll) return;
+  busyAll = true;
+  const A = window.AndroidPrint, note = $('sync');
+  try {
+    if (A && !A.savePdf) return alert('এই সুবিধার জন্য অ্যাপটি আপডেট করতে হবে।');
+    await needLibs();
+    const T = teachers.filter(t => rts.some(r => r.teacherId === t.id)).sort((a, b) => String(a.name).localeCompare(String(b.name), 'bn'));
+    const dayRows = usedDays().map(d => [d, DAYS[d]]);
+    const doc = new jspdf.jsPDF({orientation: 'portrait', unit: 'mm', format: 'a4'});
+    const M = 7, G = 6, SW = 210 - 2 * M, SH = (297 - 2 * M - G) / 2, W = 1000, H = Math.floor(W * SH / SW);
+    for (let i = 0; i < T.length; i++) {
+      note.textContent = '⏳ PDF তৈরি হচ্ছে: ' + bn(i + 1) + '/' + bn(T.length);
+      const t = T[i], mine = rts.filter(r => r.teacherId === t.id), st = document.createElement('div');
+      st.className = 'sheet lite';
+      st.style.cssText = sheetCss(0) + ';width:' + W + 'px';
+      st.innerHTML = `<div class="hd"><b>চাটপাড়া ফাযিল (ডিগ্রি) মাদ্রাসা</b><br>শিক্ষকের রুটিন — ${esc(t.name)}<br><small>${esc(t.desig ? t.desig + ' | ' : '')}সাপ্তাহিক মোট ক্লাস: ${bn(mine.length)}টি</small></div>`
+        + table('বার', dayRows, (d, n) => mine.filter(r => r.day === d && r.period === n).map(r => [r.class, r.subject + room(r)]));
+      const tb = st.querySelector('table'); tb.style.cssText = 'width:100%;transform:none';
+      document.body.appendChild(st);
+      try {
+        const rows = [...tb.tBodies[0].rows];
+        const even = extra => {
+          rows.forEach(r => r.style.height = '');
+          const h = Math.max(...rows.map(r => r.offsetHeight)) + extra;
+          rows.forEach(r => r.style.height = h + 'px');
+        };
+        for (let fs = 17; fs >= 10; fs--) {
+          st.style.fontSize = fs + 'px'; even(0);
+          if (st.offsetHeight <= H && [...tb.querySelectorAll('th,td')].every(c => c.scrollWidth <= c.clientWidth + 1)) break;
+        }
+        even(Math.max(0, Math.floor((H - st.offsetHeight) / rows.length)));
+        const cv = await html2canvas(st, {scale: 2, backgroundColor: '#fff'});
+        const k = Math.min(SW / cv.width, SH / cv.height);
+        if (i && i % 2 === 0) doc.addPage();
+        doc.addImage(cv.toDataURL('image/jpeg', .85), 'JPEG', (210 - cv.width * k) / 2, M + (i % 2) * (SH + G), cv.width * k, cv.height * k);
+      }
+      finally { st.remove(); }
+    }
+    const f = new File([doc.output('blob')], 'সকল_শিক্ষকের_রুটিন.pdf', {type: 'application/pdf'});
+    if (A) A.savePdf(f.name, await dataUrl(f));
+    else {
+      const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 30000);
+    }
+  } catch (e) { alert('করা যায়নি: ' + e.message); }
+  finally { busyAll = false; status(); }
+}
+function openPop(mode){
+  const word = {save: 'ডাউনলোড', share: 'শেয়ার'}[mode];
+  $('popT').textContent = word + ' করুন';
+  $('popL').innerHTML = [['pdf', 0, '🟩 রঙিন পিডিএফ'], ['pdf', 1, '⬛ সাদা-কালো পিডিএফ'], ['img', 0, '🖼️ রঙিন ছবি'], ['img', 1, '🔳 সাদা-কালো ছবি']]
+    .map(([k, bw, t]) => `<button onclick="act('${mode}','${k}',${bw})">${t}</button>`).join('')
+    + (mode === 'save' ? '<button style="grid-column:1/-1" onclick="saveAll()">👨‍🏫 সকল শিক্ষকের রুটিন (PDF)</button>' : '');
+  $('pop').classList.remove('hide');
+  // ছবি আগেই তৈরি শুরু, যাতে বাছাইয়ের পর দেরি না হয়
+  shots = {};
+  getShot(0).then(() => getShot(1)).catch(() => {});
+}
+function closePop(){ $('pop').classList.add('hide'); }
+setTimeout(() => needLibs().catch(() => {}), 2000);
+function show(html){ $('main').classList.add('hide'); $('msg').classList.remove('hide'); $('msg').innerHTML = html; }
+// ---- ফোনে জমা রাখা রুটিন ----
+const KEY = 'madrasaRoutineCache';
+let at = 0, denied = false, unsub = [];
+function load(){
+  try {
+    const c = JSON.parse(localStorage.getItem(KEY));
+    if (c && c.rts && c.rts.length) { teachers = c.teachers; rts = c.rts; pts = c.pts || []; at = c.at; ready = {teachers: true, routines: true}; }
+  } catch (e) {}
+}
+function save(){
+  at = Date.now();
+  try { localStorage.setItem(KEY, JSON.stringify({teachers, rts, pts, at})); } catch (e) {}
+}
+function status(){
+  const when = at ? new Date(at).toLocaleString('bn-BD', {day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit'}) : '';
+  $('sync').textContent = !when ? '' : denied ? '🔐 আপডেট পেতে লগইন করুন। জমা রাখা রুটিন: ' + when
+    : (navigator.onLine ? '✅ সর্বশেষ আপডেট: ' : '📴 অফলাইন। জমা রাখা রুটিন: ') + when;
+}
+function fail(e){
+  denied = e.code === 'permission-denied';
+  if (rts.length) return status();
+  show(denied ? 'রুটিন দেখতে লগইন করুন।<br><a href="admin.html">🔐 লগইন</a>' : 'রুটিন লোড করা যায়নি। ইন্টারনেট সংযোগ দেখে পেজটি আবার খুলুন।');
+}
+// শুধু বার, নাম ও ছবিহীন দরকারি তথ্য রাখা হয়, যাতে ফোনের জায়গা কম লাগে
+const CLEAN = {
+  teachers: x => ({id: x.id, name: x.name || '', desig: x.desig || ''}),
+  routines: r => ({id: r.id, teacherId: r.teacherId, day: +r.day, period: +r.period, start: r.start || '', end: r.end || '', class: String(r.class || ''), subject: r.subject || '', room: r.room || ''}),
+  periodTimes: p => ({period: +p.period, start: p.start || '', end: p.end || ''})
+};
+function connect(){
+  if (!window.firebase || !firebase.firestore || !firebase.auth) {
+    if (!rts.length) show('প্রথমবার রুটিন দেখতে ইন্টারনেট সংযোগ দিন।');
+    return;
+  }
+firebase.initializeApp({
+  apiKey: "AIzaSyCDjI1t2EnJKmvAV3hbz-sjir8YW8IfOQg",
+  authDomain: "mmmmg-d02b8.firebaseapp.com",
+  projectId: "mmmmg-d02b8",
+  storageBucket: "mmmmg-d02b8.firebasestorage.app",
+  messagingSenderId: "1001193607775",
+  appId: "1:1001193607775:web:c4539574a49cddf59341ea"
+});
+  const db = firebase.firestore();
+  firebase.auth().onAuthStateChanged(() => {
+    unsub.forEach(f => f()); denied = false;
+    const fresh = {};
+    // সার্ভার থেকে তিনটি তথ্যই এলে তবেই পুরনোটি বদলাবে
+    const apply = () => {
+      if (!fresh.teachers || !fresh.routines || !fresh.periodTimes) return;
+      teachers = fresh.teachers; rts = fresh.routines; pts = fresh.periodTimes;
+      ready = {teachers: true, routines: true}; save(); render(); status();
+    };
+    unsub = Object.keys(CLEAN).map(name => db.collection(name).onSnapshot({includeMetadataChanges: true}, s => {
+      if (s.metadata.fromCache) return;
+      fresh[name] = s.docs.map(d => CLEAN[name]({id: d.id, ...d.data()})); apply();
+    }, name === 'periodTimes' ? () => { fresh[name] = []; apply(); } : fail));
+  });
+}
+load(); render(); status(); connect();
+addEventListener('offline', status);
+// ইন্টারনেট ফিরলে: ফায়ারবেস লোড না হয়ে থাকলে পেজ আবার খুলবে
+addEventListener('online', () => { if (!window.firebase || !firebase.firestore) location.reload(); else status(); });
+</script>
+</body>
+</html>

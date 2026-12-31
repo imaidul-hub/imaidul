@@ -108,6 +108,9 @@ body.sl-leave{opacity:0;transition:opacity .18s ease}
 @keyframes sl-fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 @media(prefers-color-scheme:dark){#sl{background:#0e1712}#sl .sl-ring{border-color:rgba(52,181,122,.2);border-top-color:#34b57a}#sl .sl-txt{color:#34b57a}}
 @media(prefers-reduced-motion:reduce){#sl .sl-ring,#sl .sl-txt,body{animation:none}}
+.rtabs{display:flex;gap:4px;padding:4px;margin-bottom:12px;border:1px solid #8884;border-radius:12px}
+.rtabs button{flex:1;margin:0;padding:10px 6px;border:0;border-radius:9px;background:transparent;color:inherit;font:inherit;font-weight:600;cursor:pointer}
+.rtabs button[aria-selected="true"]{background:#0f7a4a;color:#fff}
 </style>
 </head>
 <body>
@@ -293,7 +296,11 @@ body.sl-leave{opacity:0;transition:opacity .18s ease}
 
     <!-- রুটিন -->
     <div id="p3" class="hide">
-      <div class="card">
+      <div class="rtabs" role="tablist">
+        <button type="button" id="rtab0" role="tab" aria-selected="true" onclick="rTab(0)">✍️ ম্যানুয়াল ইনপুট</button>
+        <button type="button" id="rtab1" role="tab" aria-selected="false" onclick="rTab(1)">📤 ফাইল থেকে ইনপুট</button>
+      </div>
+      <div class="card" id="rman">
         <h3 id="rh" style="margin-top:0">রুটিন যোগ করুন</h3>
         <select id="rt"></select>
         <div class="mu">বার (একাধিক বেছে নিন)</div>
@@ -306,6 +313,12 @@ body.sl-leave{opacity:0;transition:opacity .18s ease}
         <input id="rr" placeholder="রুম (ঐচ্ছিক)">
         <button id="rbtn" class="act" onclick="saveRoutine()">রুটিন সংরক্ষণ</button>
         <button id="rcan" class="act sec hide" onclick="cancelR()">বাতিল</button>
+      </div>
+      <div class="card hide" id="rfile">
+        <h3 style="margin-top:0">📤 ফাইল থেকে রুটিন আপলোড</h3>
+        <div class="mu">CSV বা JSON ফাইল (teacher, day, period, start, end, class, subject, room)</div>
+        <input type="file" id="ruf" accept=".csv,.json" onchange="pickRoutineFile(this)">
+        <div id="rumap"></div>
       </div>
       <h2>শিক্ষকের রুটিন (এডিট/মুছুন)</h2>
       <select id="lt"></select>
@@ -1080,7 +1093,7 @@ function saveRoutine(){
 }
 function editRoutine(id){
   const r = rts.find(x => x.id === id); if (!r) return;
-  editR = id; $('rt').value = r.teacherId; setDays([r.day]); fillRp(r.period);
+  editR = id; rTab(0); $('rt').value = r.teacherId; setDays([r.day]); fillRp(r.period);
   $('rs').value = r.start||''; $('re').value = r.end||''; setCls('rc', r.class); fillRj(r.subject||''); $('rr').value = r.room||'';
   $('rh').textContent = '✏️ রুটিন এডিট'; $('rbtn').textContent = '✅ আপডেট করুন'; $('rcan').classList.remove('hide');
   $('rt').scrollIntoView({behavior:'smooth', block:'center'});
@@ -1677,6 +1690,55 @@ function parseHDate(v){
   const dd = +m[1], mm = +m[2], yy = +m[3], t = new Date(yy, mm - 1, dd);
   if (t.getFullYear() !== yy || t.getMonth() !== mm - 1 || t.getDate() !== dd) return null;
   return yy + '-' + String(mm).padStart(2,'0') + '-' + String(dd).padStart(2,'0');
+}
+// রুটিন সেকশনের দুই ট্যাব: ০ = ম্যানুয়াল, ১ = ফাইল
+function rTab(n){
+  ['rman','rfile'].forEach((id, i) => { $(id).classList.toggle('hide', i !== n); $('rtab' + i).setAttribute('aria-selected', i === n); });
+}
+// ===== ফাইল থেকে শিক্ষকওয়াইজ রুটিন আপলোড =====
+var ruRows = {};
+const ruKey = n => fold(String(n || '').replace(/^\s*(মোঃ|মো:|মো\.|মোহাম্মদ|মুহাম্মদ)\s*/, ''));
+async function pickRoutineFile(inp){
+  const f = inp.files[0]; if (!f) return;
+  try {
+    let list;
+    const text = (await f.text()).replace(/^\uFEFF/, '');
+    if (/\.json$/i.test(f.name)) list = JSON.parse(text);
+    else { const g = parseCSV(text), h = g.shift().map(x => x.trim().toLowerCase()); list = g.map(r => Object.fromEntries(h.map((k, i) => [k, r[i] || '']))); }
+    ruRows = {}; let bad = 0;
+    list.filter(x => x.teacher).forEach(x => {
+      const day = DAYS.indexOf(String(x.day).trim()), period = +x.period;
+      if (day < 0 || !period || !x.class || !x.subject) return void bad++;
+      (ruRows[x.teacher.trim()] = ruRows[x.teacher.trim()] || []).push({day, period, start: x.start || '', end: x.end || '', class: x.class.trim(), subject: x.subject.trim(), room: (x.room || '').trim()});
+    });
+    const names = Object.keys(ruRows);
+    if (!names.length) return showMsg('ফাইলে কোনো সঠিক রুটিন পাওয়া যায়নি');
+    $('rumap').innerHTML = (bad ? `<div class="mu">⚠️ ${bn(bad)}টি ভুল সারি বাদ গেছে</div>` : '') + names.map((n, i) => {
+      const m = teachers.filter(t => ruKey(t.name) === ruKey(n)), sel = m.length === 1 ? m[0].id : '';
+      return `<div style="margin:8px 0"><b>${esc(n)}</b> <span class="mu">(${bn(ruRows[n].length)}টি ক্লাস)</span>
+        <select class="rusel" data-i="${i}"><option value="">-- বাদ দিন / শিক্ষক বেছে নিন --</option>${byCat(teachers).map(t => `<option value="${t.id}"${t.id === sel ? ' selected' : ''}>${esc(t.name)}</option>`).join('')}<option value="__new__">➕ নতুন শিক্ষক হিসেবে যোগ</option></select></div>`;
+    }).join('') + '<div class="mu">বাছাই করা শিক্ষকদের আগের রুটিন মুছে ফাইলের রুটিন বসবে।</div><button class="act" onclick="saveRoutineFile()">রুটিন আপলোড করুন</button>';
+  } catch (e) { showMsg('ফাইলটি পড়া যায়নি'); }
+  inp.value = '';
+}
+async function saveRoutineFile(){
+  if (busy) return showMsg('সেভ হচ্ছে, একটু অপেক্ষা করুন...');
+  const names = Object.keys(ruRows);
+  const picks = [...$('rumap').querySelectorAll('.rusel')].filter(s => s.value).map(s => ({name: names[+s.dataset.i], id: s.value}));
+  if (!picks.length) return showMsg('কমপক্ষে একজন শিক্ষক বেছে নিন');
+  const ids = picks.map(p => p.id).filter(x => x !== '__new__');
+  if (new Set(ids).size !== ids.length) return showMsg('একই শিক্ষক একাধিক নামের জন্য বাছা হয়েছে');
+  if (!confirm(bn(picks.length) + ' জন শিক্ষকের আগের রুটিন মুছে নতুন রুটিন বসবে। করবেন?')) return;
+  const run = async () => {
+    for (const p of picks) {
+      const b = db.batch(); let id = p.id;
+      if (id === '__new__') { const ref = db.collection('teachers').doc(); b.set(ref, {name: p.name}); id = ref.id; }
+      else (await db.collection('routines').where('teacherId','==',id).get()).docs.forEach(d => b.delete(d.ref));
+      ruRows[p.name].forEach(r => b.set(db.collection('routines').doc(), {...r, teacherId: id}));
+      await b.commit();
+    }
+  };
+  guard(run()).then(() => { $('rumap').innerHTML = ''; showMsg('✅ ' + bn(picks.length) + ' জনের রুটিন আপলোড হয়েছে', 'ok'); }).catch(fail);
 }
 function parseCSV(text){
   text = text.replace(/^\uFEFF/, '');
