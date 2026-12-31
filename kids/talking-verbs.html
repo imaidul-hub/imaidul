@@ -2,6 +2,16 @@
 <html lang="bn">
 <head>
 <meta charset="utf-8">
+<script>
+if (window.Android && Android.speak) {
+  window.SpeechSynthesisUtterance = function (t) { this.text = t; this.lang = 'en-US'; this.rate = 1; };
+  Object.defineProperty(window, 'speechSynthesis', { configurable: true, value: {
+    getVoices: () => [],
+    speak: u => Android.speak(u.text, u.lang, u.rate),
+    cancel: () => Android.cancel()
+  }});
+}
+</script>
 <title>Important 60 Verbs</title>
 <meta name="claude:search" content="A talking picture chart of 60 English verbs with Bengali meanings. Tap a card to hear the word and its meaning. Bright flashcard grid for young children.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
