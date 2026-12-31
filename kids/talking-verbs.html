@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<title>Important 60 Verbs</title>
+<meta name="claude:search" content="A talking picture chart of 60 English verbs with Bengali meanings. Tap a card to hear the word and its meaning. Bright flashcard grid for young children.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#eef6ff;--card:#fff;--ink:#14284b;--line:#2f6fd0;--hi:#ffd84d;--hink:#14284b;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#101b33;--card:#1b2a4a;--ink:#eef4ff;--line:#78a9f5;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#101b33;--card:#1b2a4a;--ink:#eef4ff;--line:#78a9f5;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,sans-serif;text-align:center}
+h1{margin:16px 8px 4px;font-size:1.8rem}
+p{margin:4px 8px}
+#now{position:sticky;top:env(safe-area-inset-top,0px);background:var(--hi);color:var(--hink);padding:10px;font-size:1.3rem;font-weight:700;min-height:1.5em}
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:12px;padding:12px;max-width:1000px;margin:auto}
+button{background:var(--card);color:var(--ink);border:3px solid var(--line);border-radius:18px;padding:10px 4px;font:inherit;cursor:pointer}
+button i{display:block;font-style:normal;font-size:3.4rem;line-height:1.3}
+button b{display:block;font-size:1.6rem}
+button span{font-size:1.1rem}
+button.on{background:var(--hi);color:var(--hink)}
+</style>
+</head>
+<body>
+<h1>Important 60 Verbs</h1>
+<p>ছবিতে চাপ দাও, শব্দ ও অর্থ শোনো।</p>
+<div id="now" aria-live="polite">👇</div>
+<div id="grid"></div>
+<script>
+const d="go,যাওয়া,🚶‍♂️➡️;come,আসা,👋;eat,খাওয়া,🍽️;drink,পান করা,🥤;read,পড়া,📖;write,লেখা,✍️;sit,বসা,🪑;stand,দাঁড়ানো,🧍;run,দৌড়ানো,🏃;walk,হাঁটা,🚶;jump,লাফ দেওয়া,🤸;sleep,ঘুমানো,😴;wake,জেগে ওঠা,⏰;play,খেলা,⚽;sing,গান গাওয়া,🎤;dance,নাচা,💃;draw,আঁকা,🎨;see,দেখা,👀;look,তাকানো,🔭;hear,শোনা,👂;speak,কথা বলা,🗣️;say,বলা,💬;ask,প্রশ্ন করা,❓;tell,জানানো,📢;laugh,হাসা,😂;cry,কাঁদা,😢;smile,মুচকি হাসা,🙂;give,দেওয়া,🎁;take,নেওয়া,🤲;bring,আনা,📦;open,খোলা,📂;close,বন্ধ করা,🚪;wash,ধোয়া,🧼;clean,পরিষ্কার করা,🧹;brush,ব্রাশ করা,🪥;bathe,গোসল করা,🛁;comb,আঁচড়ানো,💇;wear,পরা,👕;cook,রান্না করা,🍳;cut,কাটা,✂️;buy,কেনা,🛒;help,সাহায্য করা,🤝;love,ভালোবাসা,❤️;like,পছন্দ করা,👍;learn,শেখা,🎓;count,গণনা করা,🔢;catch,ধরা,🧤;throw,ছোড়া,🤾;fly,ওড়া,🕊️;swim,সাঁতার কাটা,🏊;climb,ওঠা,🧗;kick,লাথি মারা,🦵;clap,তালি দেওয়া,👏;push,ঠেলা,🫸;pull,টানা,🪢;hold,ধরে রাখা,✊;find,খুঁজে পাওয়া,🔍;make,বানানো,🛠️;show,দেখানো,👉;call,ডাকা,📞";
+const now=document.getElementById('now'),grid=document.getElementById('grid'),tts=window.speechSynthesis;
+let voices=[];
+if(tts){const load=()=>voices=tts.getVoices();load();tts.onvoiceschanged=load}
+function say(text,lang){
+  const u=new SpeechSynthesisUtterance(text);u.lang=lang;u.rate=.8;
+  const v=voices.find(v=>v.lang.replace('_','-').startsWith(lang.slice(0,2)));
+  if(v)u.voice=v;
+  tts.speak(u);
+}
+d.split(';').forEach(s=>{
+  const [en,bn,pic]=s.split(',');
+  const b=document.createElement('button');
+  b.innerHTML=`<i aria-hidden="true">${pic}</i><b lang="en">${en}</b><span>${bn}</span>`;
+  b.onclick=()=>{
+    document.querySelector('.on')?.classList.remove('on');b.classList.add('on');
+    now.textContent=`${pic} ${en} = ${bn}`;
+    if(!tts){now.textContent+=' (এই ব্রাউজারে শব্দ শোনা যাবে না)';return}
+    tts.cancel();say(en,'en-US');
+    if(!voices.length||voices.some(v=>v.lang.startsWith('bn')))say(bn,'bn-BD');
+    else now.textContent+=' (বাংলা কণ্ঠ এই ডিভাইসে নেই)';
+  };
+  grid.append(b);
+});
+</script>
+</body>
+</html>
