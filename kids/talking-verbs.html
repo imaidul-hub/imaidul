@@ -33,13 +33,16 @@ button.on{background:var(--hi);color:var(--hink)}
 </style>
 </head>
 <body>
+<header id="nav">
+<button id="back" type="button" aria-label="Back" hidden>←</button>
 <h1>Important 60 Verbs</h1>
+<button id="refresh" type="button" aria-label="Refresh">⟳</button>
+</header>
 <p>ছবিতে চাপ দাও, শব্দ ও অর্থ শোনো।</p>
-<div id="now" aria-live="polite">👇</div>
 <div id="grid"></div>
 <script>
 const d="go,যাওয়া,🚶‍♂️➡️;come,আসা,👋;eat,খাওয়া,🍽️;drink,পান করা,🥤;read,পড়া,📖;write,লেখা,✍️;sit,বসা,🪑;stand,দাঁড়ানো,🧍;run,দৌড়ানো,🏃;walk,হাঁটা,🚶;jump,লাফ দেওয়া,🤸;sleep,ঘুমানো,😴;wake,জেগে ওঠা,⏰;play,খেলা,⚽;sing,গান গাওয়া,🎤;dance,নাচা,💃;draw,আঁকা,🎨;see,দেখা,👀;look,তাকানো,🔭;hear,শোনা,👂;speak,কথা বলা,🗣️;say,বলা,💬;ask,প্রশ্ন করা,❓;tell,জানানো,📢;laugh,হাসা,😂;cry,কাঁদা,😢;smile,মুচকি হাসা,🙂;give,দেওয়া,🎁;take,নেওয়া,🤲;bring,আনা,📦;open,খোলা,📂;close,বন্ধ করা,🚪;wash,ধোয়া,🧼;clean,পরিষ্কার করা,🧹;brush,ব্রাশ করা,🪥;bathe,গোসল করা,🛁;comb,আঁচড়ানো,💇;wear,পরা,👕;cook,রান্না করা,🍳;cut,কাটা,✂️;buy,কেনা,🛒;help,সাহায্য করা,🤝;love,ভালোবাসা,❤️;like,পছন্দ করা,👍;learn,শেখা,🎓;count,গণনা করা,🔢;catch,ধরা,🧤;throw,ছোড়া,🤾;fly,ওড়া,🕊️;swim,সাঁতার কাটা,🏊;climb,ওঠা,🧗;kick,লাথি মারা,🦵;clap,তালি দেওয়া,👏;push,ঠেলা,🫸;pull,টানা,🪢;hold,ধরে রাখা,✊;find,খুঁজে পাওয়া,🔍;make,বানানো,🛠️;show,দেখানো,👉;call,ডাকা,📞";
-const now=document.getElementById('now'),grid=document.getElementById('grid'),tts=window.speechSynthesis;
+const now=document.createElement('div'),grid=document.getElementById('grid'),tts=window.speechSynthesis;
 let voices=[];
 if(tts){const load=()=>voices=tts.getVoices();load();tts.onvoiceschanged=load}
 function say(text,lang){
@@ -71,6 +74,14 @@ d.split(';').forEach(s=>{
 #quiz button.sel{border-color:#14293d;background:#d6e4f5;font-weight:700}#quiz button.sel::before{content:'✔ '}
 #quiz button:disabled{opacity:.5}
 #quiz .pic{font-size:72px;margin:8px}
+:root{--top:calc(env(safe-area-inset-top,0px) + 60px)}
+#nav{position:sticky;top:0;z-index:100;display:flex;align-items:center;gap:8px;height:var(--top);padding:env(safe-area-inset-top,0px) 10px 0;box-sizing:border-box;background:#1f5fc0;color:#fff;box-shadow:0 2px 8px #0004}
+#nav h1{flex:1;margin:0;font-size:1.25rem;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#nav button{width:44px;height:44px;flex:none;padding:0;border:0;border-radius:50%;background:#ffffff2b;color:#fff;font-size:26px;line-height:1}
+#nav button[hidden]{display:none}
+:root{padding-top:0}
+#now{top:var(--top)}
+#quiz{top:var(--top)}
 #quiz .nav{display:flex;gap:10px;max-width:360px;margin:16px auto}
 #quiz .nav button{flex:1;min-width:0;margin:0;padding:14px 4px;font-size:18px;font-weight:700;border:0;color:#fff}
 #quiz .nav .prev{background:#b84a00}#quiz .nav .next{background:#0f7a4a}
@@ -141,6 +152,14 @@ function result(){
 }
 const q=document.createElement('button');q.id='qb';q.textContent='🎯 কুইজ দাও';q.onclick=start;
 document.getElementById('grid').before(q);
+const back=document.getElementById('back');
+new MutationObserver(()=>back.hidden=box.hidden).observe(box,{attributes:true,attributeFilter:['hidden']});
+back.onclick=()=>{tts?.cancel();close()};
+document.getElementById('refresh').onclick=()=>{
+  tts?.cancel();
+  if(!box.hidden)return start();
+  document.querySelector('.on')?.classList.remove('on');scrollTo(0,0);
+};
 })();
 </script>
 </body>
