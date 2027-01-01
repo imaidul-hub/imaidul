@@ -31,6 +31,7 @@ article .pg p{flex:0 1 auto;min-height:0;overflow:auto;font-size:clamp(1.15rem,5
 .bar{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;padding:2px 0 10px}
 .bar button{font:700 1.1rem "Noto Serif Bengali",serif;border:4px solid #fff;border-radius:99px;padding:6px 16px;background:#ffd84d;color:#14284b;cursor:pointer}
 .bar .stop{background:#ffb3c7}
+.bar select{font:700 1rem "Noto Serif Bengali",serif;border:4px solid #fff;border-radius:99px;padding:4px 8px;background:#caf0f8;color:#14284b}
 .msg{width:100%;font-size:.95rem}
 .msg:empty{display:none}
 </style>
@@ -208,6 +209,10 @@ const app = window.Android && Android.speak ? Android : null;
 const tts = 'speechSynthesis' in window ? window.speechSynthesis : null;
 let voices = [], run = 0, voiceMode = 'story';
 
+// রেকর্ড করা অডিও: গল্পের id -> প্রতিটি পেজের অডিও (ক্রম অনুসারে)
+const AUDIO = { angur: Array.from({length:10}, (_, i) => 'foxNgrapes/foxNgrapes' + (i+1) + '.mp3') };
+const player = new Audio();
+
 function loadVoices() {
   if (!tts) return;
   voices = tts.getVoices() || [];
@@ -219,6 +224,8 @@ if (!app && tts) {
 
 function stop() {
   run++;
+  player.onended = null;
+  player.pause();
   if (app) {
     if (typeof app.cancel === 'function') app.cancel();
   } else if (tts) {
@@ -313,6 +320,23 @@ function read(a) {
   const msg = a.querySelector('.msg');
   msg.textContent = '';
 
+  // রেকর্ড করা অডিও থাকলে সেটাই বাজবে, শেষ হলে পরের পেজে যাবে
+  const clips = AUDIO[a.id];
+  if (clips) {
+    const i = +a.dataset.page;
+    player.src = clips[i];
+    player.playbackRate = voiceMode === 'slow' ? 0.8 : 1;
+    player.onended = () => {
+      if (mine !== run || i + 1 >= clips.length) return;
+      go(a, i + 1);
+      read(a);
+    };
+    player.play().catch(() => {
+      if (mine === run) msg.textContent = 'শব্দ চালানো গেল না।';
+    });
+    return;
+  }
+
   const p = a.querySelector('.pg:not([hidden]) p');
   const text = p.innerHTML
     .replace(/<br\s*\/?>/gi, '। ')
@@ -401,6 +425,7 @@ function go(a,i){
   const pages=a.querySelectorAll('.pg');
   i=Math.max(0,Math.min(pages.length-1,i));
   a.dataset.page=i;
+  a.querySelector('.mode').value=voiceMode; // সব গল্পে একই পছন্দ
   pages.forEach((p,k)=>p.hidden=k!==i);
   a.querySelector('.prev').disabled=i===0;
   a.querySelector('.next').disabled=i===pages.length-1;
@@ -412,7 +437,18 @@ document.querySelectorAll('article').forEach(a=>{
   nav.innerHTML='<button class="prev">⬅ আগের পেজ</button><span class="num"></span><button class="next">পরের পেজ ➡</button>';
   a.querySelector(':scope > .back:last-child').replaceWith(nav);
   const bar=document.createElement('div');bar.className='bar';
-  bar.innerHTML='<button class="play">🔊 শোনো</button><button class="stop">⏹ থামাও</button><div class="msg" aria-live="polite"></div>';
+  bar.innerHTML =
+    '<button class="play">🔊 শোনো</button>' +
+    '<button class="stop">⏹ থামাও</button>' +
+    '<select class="mode" aria-label="কণ্ঠের ধরন">' +
+      '<option value="story">গল্প</option>' +
+      '<option value="kids">শিশুদের জন্য</option>' +
+      '<option value="slow">ধীর</option>' +
+    '</select>' +
+    '<div class="msg" aria-live="polite"></div>';
+  const sel = bar.querySelector('.mode');
+  sel.value = voiceMode;
+  sel.onchange = () => { voiceMode = sel.value; if ((tts && tts.speaking) || !player.paused) read(a); };
   a.querySelector('h1').after(bar);
   bar.querySelector('.play').onclick=()=>read(a);
   bar.querySelector('.stop').onclick=stop;
