@@ -210,7 +210,8 @@ const tts = 'speechSynthesis' in window ? window.speechSynthesis : null;
 let voices = [], run = 0, voiceMode = 'story';
 
 // রেকর্ড করা অডিও: গল্পের id -> প্রতিটি পেজের অডিও (ক্রম অনুসারে)
-const AUDIO = { angur: Array.from({length:10}, (_, i) => 'foxNgrapes/foxNgrapes' + (i+1) + '.mp3') };
+const clipList = name => Array.from({length:10}, (_, i) => name + '/' + name + (i+1) + '.mp3');
+const AUDIO = { angur: clipList('foxNgrapes'), chhaya: clipList('dogNshadow') };
 const player = new Audio();
 
 function loadVoices() {
