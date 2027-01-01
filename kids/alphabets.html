@@ -21,14 +21,21 @@ body{margin:0;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,
 h1{margin:12px 8px 4px;font-size:2.2rem}
 p{margin:6px 8px;font-size:1.2rem}
 #now{position:sticky;top:env(safe-area-inset-top,0px);z-index:1;background:var(--hi);color:#14284b;padding:12px;font-size:1.6rem;font-weight:700}
-#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:14px;padding:12px;max-width:1000px;margin:auto}
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px;padding:12px;max-width:1000px;margin:auto}
 button{font:inherit;color:#14284b;cursor:pointer}
-#grid button{background:var(--c);border:5px solid #fff;border-radius:28px;padding:10px 4px;box-shadow:0 6px 0 #0003}
-#grid button:active{transform:translateY(4px);box-shadow:0 2px 0 #0003}
-#grid button.on{background:var(--hi)}
-#grid strong{display:block;font-size:2.6rem}
-#grid i{display:block;font-style:normal;font-size:3.4rem;line-height:1.3}
-#grid img{display:block;width:100%;aspect-ratio:1;object-fit:contain;background:#fff;border-radius:18px}
+.card{background:var(--c);border:5px solid #fff;border-radius:28px;padding:8px;box-shadow:0 6px 0 #0003;min-width:0;color:#14284b}
+.card.on{background:var(--hi)}
+.card>strong{display:block;font-size:2.6rem}
+.slides{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain}
+.slides::-webkit-scrollbar{display:none}
+.slide{flex:0 0 100%;scroll-snap-align:center;scroll-snap-stop:always;background:none;border:0;padding:4px}
+.slide i{display:block;width:180px;height:180px;margin:auto;font-style:normal;font-size:6rem;line-height:180px}
+.slide img{display:block;width:100%;height:100%;object-fit:contain;background:#fff;border-radius:18px}
+.slide b{display:block;font-size:1.6rem}
+.slide span{display:block;font-size:1.2rem}
+.nav{display:flex;justify-content:space-between;align-items:center;margin-top:4px;font-weight:700}
+.nav button{width:52px;height:44px;border:0;border-radius:14px;background:#fff;font-size:1.3rem}
+.nav button:disabled{opacity:.35}
 #quiz img{width:220px;height:220px;object-fit:contain;background:#fff;border-radius:18px}
 #grid b{display:block;font-size:1.3rem}
 .big{display:block;margin:12px auto;padding:12px 28px;font-size:1.3rem;font-weight:700;background:#ffd9cc;border:3px solid #ff8a65;border-radius:99px}
@@ -42,7 +49,7 @@ footer{margin:28px 8px 12px;font-weight:700;opacity:.8}
 <body>
 <p><a href="index.html" style="color:inherit">⬅ সূচিপত্র</a></p>
 <h1>আমার অক্ষরের বই 🎈</h1>
-<p>অক্ষরে চাপ দাও আর শোনো!</p>
+<p>👈 স্লাইড করো, ছবিতে চাপ দাও আর শোনো! 👉</p>
 <div id="now" aria-live="polite">👇</div>
 <button class="big" id="all">▶ সব অক্ষর শোনো</button>
 <button class="big" id="qb">🎯 কুইজ দাও</button>
@@ -50,16 +57,44 @@ footer{margin:28px 8px 12px;font-weight:700;opacity:.8}
 <div id="quiz" hidden></div>
 <footer><span lang="en">Made by</span> মেহেরিশের বাবা<br><small>ছবি: Wikipedia / Wikimedia Commons</small></footer>
 <script>
-const d="Apple,আপেল,🍎;Ball,বল,⚽;Cat,বিড়াল,🐱;Dog,কুকুর,🐶;Elephant,হাতি,🐘;Fish,মাছ,🐟;Goat,ছাগল,🐐;Hat,টুপি,🎩;Ice cream,আইসক্রিম,🍦;Juice,ফলের রস,🧃;Kite,ঘুড়ি,🪁;Lion,সিংহ,🦁;Mango,আম,🥭;Nose,নাক,👃;Orange,কমলা,🍊;Parrot,টিয়া,🦜;Queen,রানি,👸;Rabbit,খরগোশ,🐰;Sun,সূর্য,☀️;Tiger,বাঘ,🐯;Umbrella,ছাতা,☂️;Violin,বেহালা,🎻;Watch,ঘড়ি,⌚;Xylophone,জাইলোফোন,🎼;Yo-yo,ইয়ো-ইয়ো,🪀;Zebra,জেব্রা,🦓"
-.split(';').map((s,i)=>[String.fromCharCode(65+i),...s.split(',')]);
-const W="Apple,Ball,Cat,Dog,Elephant,Fish,Goat,Hat,Ice_cream,Juice,Kite,Lion,Mango,Human_nose,Orange_(fruit),Parrot,Queen_regnant,Rabbit,Sun,Tiger,Umbrella,Violin,Watch,Xylophone,Yo-yo,Zebra".split(',');
-// নিজের ছবি দিতে চাইলে img/A.jpg, img/B.jpg ... রাখুন
+const words=`Apple,আপেল,🍎,Apple;Ant,পিঁপড়া,🐜,Ant;Airplane,উড়োজাহাজ,✈️,Airplane;Avocado,অ্যাভোকাডো,🥑,Avocado;Arm,বাহু,💪,Arm
+Ball,বল,⚽,Ball;Banana,কলা,🍌,Banana;Bus,বাস,🚌,Bus;Bird,পাখি,🐦,Bird;Book,বই,📖,Book
+Cat,বিড়াল,🐱,Cat;Car,গাড়ি,🚗,Car;Cow,গরু,🐄,Cattle;Cake,কেক,🎂,Cake;Cup,কাপ,☕,Teacup
+Dog,কুকুর,🐶,Dog;Duck,হাঁস,🦆,Duck;Drum,ঢোল,🥁,Drum;Door,দরজা,🚪,Door;Doll,পুতুল,🪆,Doll
+Elephant,হাতি,🐘,Elephant;Egg,ডিম,🥚,Egg_as_food;Ear,কান,👂,Ear;Eye,চোখ,👁️,Human_eye;Eagle,ঈগল,🦅,Eagle
+Fish,মাছ,🐟,Fish;Frog,ব্যাঙ,🐸,Frog;Flower,ফুল,🌸,Flower;Flag,পতাকা,🚩,Flag_of_Bangladesh;Fox,শিয়াল,🦊,Fox
+Goat,ছাগল,🐐,Goat;Grapes,আঙুর,🍇,Grape;Giraffe,জিরাফ,🦒,Giraffe;Guitar,গিটার,🎸,Guitar;Gift,উপহার,🎁,Gift
+Hat,টুপি,🎩,Hat;House,বাড়ি,🏠,House;Horse,ঘোড়া,🐴,Horse;Hen,মুরগি,🐔,Chicken;Hand,হাত,✋,Hand
+Ice cream,আইসক্রিম,🍦,Ice_cream;Igloo,বরফের ঘর,🛖,Igloo;Ink,কালি,🖋️,Ink;Island,দ্বীপ,🏝️,Island;Insect,পোকা,🐞,Insect
+Juice,ফলের রস,🧃,Juice;Jug,জগ,🏺,Jug;Jeep,জিপ গাড়ি,🚙,Jeep;Jacket,জ্যাকেট,🧥,Jacket;Jackfruit,কাঁঠাল,🍈,Jackfruit
+Kite,ঘুড়ি,🪁,Kite;Kiwi,কিউই ফল,🥝,Kiwifruit;Key,চাবি,🔑,Key_(lock);Kangaroo,ক্যাঙারু,🦘,Kangaroo;Kettle,কেটলি,🫖,Kettle
+Lion,সিংহ,🦁,Lion;Leaf,পাতা,🍃,Leaf;Lamp,বাতি,💡,Light_fixture;Lemon,লেবু,🍋,Lemon;Lock,তালা,🔒,Padlock
+Mango,আম,🥭,Mango;Monkey,বানর,🐒,Monkey;Moon,চাঁদ,🌙,Moon;Milk,দুধ,🥛,Milk;Mouse,ইঁদুর,🐭,Mouse
+Nose,নাক,👃,Human_nose;Nest,পাখির বাসা,🪺,Bird_nest;Net,জাল,🥅,Fishing_net;Necklace,গলার হার,📿,Necklace;Notebook,খাতা,📓,Notebook
+Orange,কমলা,🍊,Orange_(fruit);Owl,পেঁচা,🦉,Owl;Onion,পেঁয়াজ,🧅,Onion;Ox,বলদ,🐂,Ox;Octopus,অক্টোপাস,🐙,Octopus
+Parrot,টিয়া,🦜,Parrot;Pen,কলম,🖊️,Pen;Pineapple,আনারস,🍍,Pineapple;Peacock,ময়ূর,🦚,Peafowl;Pumpkin,মিষ্টি কুমড়া,🎃,Pumpkin
+Queen,রানি,👸,Queen_regnant;Quail,কোয়েল পাখি,🐦,Quail;Quilt,লেপ,🛏️,Quilt;Quince,কুইন্স ফল,🍐,Quince;Quill,পালকের কলম,🪶,Quill
+Rabbit,খরগোশ,🐰,Rabbit;Rose,গোলাপ,🌹,Rose;Rainbow,রংধনু,🌈,Rainbow;Ring,আংটি,💍,Ring_(jewellery);Rice,ভাত,🍚,Cooked_rice
+Sun,সূর্য,☀️,Sun;Strawberry,স্ট্রবেরি,🍓,Strawberry;Ship,জাহাজ,🚢,Ship;Shoe,জুতা,👟,Shoe;Snake,সাপ,🐍,Snake
+Tiger,বাঘ,🐯,Tiger;Tree,গাছ,🌳,Tree;Train,ট্রেন,🚆,Train;Tomato,টমেটো,🍅,Tomato;Turtle,কচ্ছপ,🐢,Turtle
+Umbrella,ছাতা,☂️,Umbrella;Unicycle,এক চাকার সাইকেল,🚲,Unicycle;Utensils,বাসনকোসন,🍴,Kitchen_utensil;Uniform,ইউনিফর্ম,🥋,School_uniform;Ukulele,ইউকেলেলে,🎸,Ukulele
+Violin,বেহালা,🎻,Violin;Van,ভ্যান গাড়ি,🚐,Van;Vegetables,সবজি,🥦,Vegetable;Volcano,আগ্নেয়গিরি,🌋,Volcano;Vase,ফুলদানি,🏺,Vase
+Watch,ঘড়ি,⌚,Watch;Water,পানি,💧,Water;Whale,তিমি,🐳,Whale;Window,জানালা,🪟,Window;Watermelon,তরমুজ,🍉,Watermelon
+Xylophone,জাইলোফোন,🎼,Xylophone;X-ray,এক্স-রে,🩻,Radiography;Xmas tree,বড়দিনের গাছ,🎄,Christmas_tree;Box,বাক্স,📦,Box;Axe,কুড়াল,🪓,Axe
+Yo-yo,ইয়ো-ইয়ো,🪀,Yo-yo;Yak,চমরী গাই,🐃,Domestic_yak;Yacht,পালতোলা নৌকা,⛵,Yacht;Yarn,সুতা,🧶,Yarn;Yogurt,দই,🥣,Yogurt
+Zebra,জেব্রা,🦓,Zebra;Zucchini,জুকিনি,🥒,Zucchini;Zip,চেইন,🤐,Zipper;Zoo,চিড়িয়াখানা,🦒,Zoo;Zinnia,জিনিয়া ফুল,🌼,Zinnia`.split('\n').map(r=>r.split(';').map(x=>x.split(',')));
+const d=words.map((w,i)=>[String.fromCharCode(65+i),...w[0].slice(0,3)]);
+// নিজের ছবি দিতে চাইলে প্রথম শব্দের জন্য img/A.jpg, বাকিগুলোর জন্য img/A2.jpg ... img/A5.jpg রাখুন
 const found={};
-const url=L=>found[L]||=fetch('https://en.wikipedia.org/api/rest_v1/page/summary/'+W[L.charCodeAt(0)-65]).then(r=>r.json()).then(j=>j.thumbnail.source);
-function photo(box,L,alt){
+const url=t=>found[t]||=fetch('https://en.wikipedia.org/api/rest_v1/page/summary/'+t).then(r=>r.json()).then(j=>j.thumbnail.source);
+function photo(box,L,alt,k=0){
+  const title=words[L.charCodeAt(0)-65][k][3];
   const show=(src,fail)=>{const m=new Image();m.crossOrigin='anonymous';m.alt=alt;m.onload=()=>box.replaceChildren(m);m.onerror=fail||null;m.src=src};
-  show(`img/${L}.jpg`,()=>url(L).then(u=>show(u)).catch(()=>{delete found[L]}));
+  show(`img/${L}${k?k+1:''}.jpg`,()=>{if(title)url(title).then(u=>show(u)).catch(()=>{delete found[title]})});
 }
+// স্লাইড সামনে এলে তবেই ছবি লোড হবে
+const seen=window.IntersectionObserver&&new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){seen.unobserve(e.target);e.target.load()}}));
+const bang=n=>String(n).replace(/\d/g,c=>'০১২৩৪৫৬৭৮৯'[c]);
 const $=id=>document.getElementById(id),tts=window.speechSynthesis;
 let voices=[],timer;
 if(tts){const load=()=>voices=tts.getVoices();load();tts.onvoiceschanged=load}
@@ -71,33 +106,51 @@ function say(text){
   tts.speak(u);
 }
 const name=l=>l=='A'?'Ay':l;
-function play([L,en,bn,pic],b){
-  document.querySelector('.on')?.classList.remove('on');b.classList.add('on');
+function play(i,k){
+  const L=d[i][0],[en,bn,pic]=words[i][k];
+  cards[i].k=k;
+  document.querySelector('.on')?.classList.remove('on');cards[i].classList.add('on');
   $('now').textContent=`${pic} ${L} for ${en} (${bn})`;
   if(!tts)$('now').textContent+=' — এই ব্রাউজারে শব্দ শোনা যাবে না';
   say(`${name(L)}... for... ${en}.`);
 }
-const btns=d.map((x,i)=>{
-  const [L,en,,pic]=x,b=document.createElement('button');
-  b.style.setProperty('--c',['#ff8a65','#66d17a','#5cc8f2','#c79bf2'][i%4]);
-  b.innerHTML=`<strong lang="en">${L}</strong><i aria-hidden="true">${pic}</i><b lang="en">${en}</b>`;
-  photo(b.querySelector('i'),L,en);
-  b.onclick=()=>{stop();play(x,b)};
-  $('grid').append(b);return b;
+const at=el=>Math.round(el.scrollLeft/(el.clientWidth||1));
+const go=(el,k)=>el.scrollTo({left:k*el.clientWidth,behavior:'smooth'});
+const cards=words.map((list5,i)=>{
+  const L=d[i][0],c=document.createElement('div');c.className='card';
+  c.style.setProperty('--c',['#ff8a65','#66d17a','#5cc8f2','#c79bf2'][i%4]);
+  c.innerHTML=`<strong lang="en">${L}</strong><div class="slides"></div><div class="nav"><button aria-label="আগের শব্দ">◀</button><span></span><button aria-label="পরের শব্দ">▶</button></div>`;
+  const sl=c.querySelector('.slides'),[prev,next]=c.querySelectorAll('.nav button'),count=c.querySelector('.nav span');
+  list5.forEach(([en,bn,pic],k)=>{
+    const b=document.createElement('button');b.className='slide';
+    b.innerHTML=`<i aria-hidden="true">${pic}</i><b lang="en">${en}</b><span>${bn}</span>`;
+    b.load=()=>photo(b.querySelector('i'),L,en,k);
+    b.onclick=()=>{stop();play(i,k)};
+    sl.append(b);seen?seen.observe(b):b.load();
+  });
+  const mark=()=>{const k=at(sl);count.textContent=`${bang(k+1)}/${bang(5)}`;prev.disabled=k<=0;next.disabled=k>=4};
+  let wait;
+  // স্লাইড থামলেই নতুন ছবির শব্দ শোনাবে
+  sl.onscroll=()=>{mark();clearTimeout(wait);wait=setTimeout(()=>{const k=at(sl);if(k!==(c.k||0)){stop();play(i,k)}},200)};
+  const move=k=>{stop();go(sl,k);play(i,k)};
+  prev.onclick=()=>move(at(sl)-1);
+  next.onclick=()=>move(at(sl)+1);
+  $('grid').append(c);mark();return c;
 });
 function stop(){clearTimeout(timer);timer=0;$('all').textContent='▶ সব অক্ষর শোনো'}
 $('all').onclick=()=>{
   if(timer){stop();tts?.cancel();return}
-  let i=0;
+  let n=0;
   const next=()=>{
-    if(i==26)return stop();
-    play(d[i],btns[i]);btns[i].scrollIntoView({block:'center'});i++;
-    timer=setTimeout(next,3500);
+    if(n==130)return stop();
+    const i=Math.floor(n/5),k=n%5;
+    if(!k)cards[i].scrollIntoView({block:'center'});
+    go(cards[i].querySelector('.slides'),k);play(i,k);n++;
+    timer=setTimeout(next,3000);
   };
   next();$('all').textContent='⏹ থামাও';
 };
 const mix=a=>[...a].map(x=>[Math.random(),x]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]);
-const bang=n=>String(n).replace(/\d/g,c=>'০১২৩৪৫৬৭৮৯'[c]);
 let list,n,score;
 function add(tag,text,fn,cls){const e=document.createElement(tag);e.textContent=text;e.onclick=fn||null;if(cls)e.className=cls;$('quiz').append(e);return e}
 const close=()=>{tts?.cancel();$('quiz').hidden=true};
