@@ -1,4 +1,4 @@
-const CACHE='words-v4',FILES=['./','index.html','talking-verbs.html','talking-nouns.html','talking-adjectives.html','alphabets.html'];
+const CACHE='words-v5',FILES=['./','index.html','talking-verbs.html','talking-nouns.html','talking-adjectives.html','alphabets.html'];
 self.addEventListener('install',e=>{
   e.waitUntil(caches.open(CACHE).then(c=>Promise.allSettled(FILES.map(f=>c.add(new Request(f,{cache:'reload'}))))));
   self.skipWaiting();
