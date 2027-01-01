@@ -24,6 +24,17 @@ b{color:#b80000}
 .bar .stop{background:#ffb3c7}
 #sheyal .pg,#kukur .pg{cursor:pointer;-webkit-tap-highlight-color:transparent}
 .pg.playing{border-color:#ffb703;box-shadow:0 0 0 5px #ffb703}
+article:not([hidden]){display:flex;flex-direction:column;height:calc(100vh - 24px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));height:calc(100dvh - 24px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px))}
+article .back{margin:0;font-size:1.1rem;align-self:flex-start}
+article h1{font-size:1.6rem;margin:2px}
+article .bar{position:static;padding:4px 0 10px}
+article .bar button{font-size:1.1rem;padding:6px 14px}
+article .pg:not([hidden]){flex:1;min-height:0;display:flex;flex-direction:column;margin:0;padding:8px}
+article .pg svg{flex:1 0 58%;min-height:0;height:58%;border-radius:18px}
+article .pg p{flex:0 1 auto;min-height:0;overflow:auto;font-size:clamp(1.15rem,5vw,1.6rem);margin:8px 2px 2px}
+.nav{display:flex;align-items:center;justify-content:space-between;gap:6px;padding-top:10px;font-size:1.1rem;font-weight:700}
+.nav button{font:700 1.1rem "Noto Serif Bengali",serif;border:4px solid #fff;border-radius:99px;padding:8px 14px;background:#8ecae6;color:#14284b;cursor:pointer}
+.nav button:disabled{opacity:.4;cursor:default}
 </style>
 </head>
 <body>
@@ -137,6 +148,7 @@ const PARTS={sheyal:['fox1.mp3','fox2.mp3','fox3.mp3','fox4.mp3','fox5.mp3'],kuk
 const player=new Audio(); // একটিই প্লেয়ার, যাতে অটো প্লে ব্লক না হয়
 function playPart(a,i,next,retried){
   stop();
+  go(a,i);
   const mine=run, pg=a.querySelectorAll('.pg')[i], file=PARTS[a.id][i];
   const msg=a.querySelector('.msg');msg.textContent='';
   pg.classList.add('playing');
@@ -145,7 +157,6 @@ function playPart(a,i,next,retried){
     if(mine!==run)return;
     pg.classList.remove('playing');
     if(next&&i+1<PARTS[a.id].length){
-      a.querySelectorAll('.pg')[i+1].scrollIntoView({behavior:'smooth',block:'center'});
       playPart(a,i+1,true);
     }
   };
@@ -171,16 +182,66 @@ function read(a){
 }
 function speakText(a){
   const msg=a.querySelector('.msg');msg.textContent='';
-  const texts=[a.querySelector('h1').textContent,...[...a.querySelectorAll('.pg p')].map(p=>p.innerHTML.replace(/<br>/g,' ').replace(/<[^>]+>/g,''))];
-  if(app){app.speak(texts.join(' '),'bn-BD',0.8);return}
+  const pages=[...a.querySelectorAll('.pg p')];
+  const clean=p=>p.innerHTML.replace(/<br>/g,' ').replace(/<[^>]+>/g,'');
+  const title=a.querySelector('h1').textContent+'। ';
+  if(app){app.speak(title+pages.map(clean).join(' '),'bn-BD',0.8);return}
   if(!tts){msg.textContent='এই ব্রাউজারে শব্দ শোনা যাবে না।';return}
   const bn=voices.filter(v=>v.lang.toLowerCase().startsWith('bn'));
   const v=bn.find(v=>/bd/i.test(v.lang))||bn[0];
   if(voices.length&&!v){msg.textContent='এই ডিভাইসে বাংলা কণ্ঠ নেই।';return}
-  texts.join(' ').match(/[^।!?]+[।!?”]*/g).forEach(t=>{
-    const u=new SpeechSynthesisUtterance(t);u.lang=v?v.lang:'bn-BD';if(v)u.voice=v;u.rate=.8;tts.speak(u);
-  });
+  const mine=run;
+  (function say(i){
+    go(a,i);
+    const parts=((i?'':title)+clean(pages[i])).match(/[^।!?]+[।!?”]*/g);
+    parts.forEach((t,k)=>{
+      const u=new SpeechSynthesisUtterance(t);u.lang=v?v.lang:'bn-BD';if(v)u.voice=v;u.rate=.8;
+      if(k===parts.length-1)u.onend=()=>{if(mine===run&&i+1<pages.length)say(i+1)};
+      tts.speak(u);
+    });
+  })(0);
 }
+// ছবিকে পেজের আকার অনুযায়ী সাজানো
+function fit(svg){
+  const W=svg.clientWidth,H=svg.clientHeight;if(!W||!H)return;
+  const NS='http://www.w3.org/2000/svg';
+  let art=svg.querySelector('.art');
+  if(!art){
+    const kids=[...svg.children];
+    art=document.createElementNS(NS,'g');art.setAttribute('class','art');
+    kids.slice(3).forEach(k=>art.appendChild(k));svg.appendChild(art);
+    const land=document.createElementNS(NS,'path');land.setAttribute('class','land');land.setAttribute('fill','#80b918');
+    svg.insertBefore(land,kids[2]);
+  }
+  const [sky,sun]=svg.children,b=art.getBBox();
+  let w=Math.min(800,Math.max(b.width+30,420)),h=w*H/W;
+  if(h<b.height+140){h=b.height+140;w=h*W/H}
+  const x=w<800?Math.min(800-w,Math.max(0,b.x+b.width/2-w/2)):400-w/2;
+  const bottom=Math.max(400,b.y+b.height+h*.22),y=bottom-h;
+  svg.setAttribute('viewBox',[x,y,w,h].join(' '));
+  Object.entries({x:x,y:y,width:w,height:h,rx:0}).forEach(([k,v])=>sky.setAttribute(k,v));
+  sun.setAttribute('cx',x+w-60);sun.setAttribute('cy',y+60);
+  svg.querySelector('.land').setAttribute('d','M'+x+' 310H0V399H800V310H'+(x+w)+'V'+bottom+'H'+x+'Z');
+}
+const bnum=n=>String(n).replace(/\d/g,d=>'০১২৩৪৫৬৭৮৯'[d]);
+function go(a,i){
+  const pages=a.querySelectorAll('.pg');
+  i=Math.max(0,Math.min(pages.length-1,i));
+  a.dataset.page=i;
+  pages.forEach((p,k)=>p.hidden=k!==i);
+  a.querySelector('.prev').disabled=i===0;
+  a.querySelector('.next').disabled=i===pages.length-1;
+  a.querySelector('.num').textContent=bnum(i+1)+' / '+bnum(pages.length);
+  fit(pages[i].querySelector('svg'));
+}
+document.querySelectorAll('article').forEach(a=>{
+  const nav=document.createElement('div');nav.className='nav';
+  nav.innerHTML='<button class="prev">⬅ আগের পেজ</button><span class="num"></span><button class="next">পরের পেজ ➡</button>';
+  a.querySelector(':scope > .back:last-child').replaceWith(nav);
+  nav.querySelector('.prev').onclick=()=>{stop();go(a,+a.dataset.page-1)};
+  nav.querySelector('.next').onclick=()=>{stop();go(a,+a.dataset.page+1)};
+});
+addEventListener('resize',()=>{const a=document.querySelector('article:not([hidden])');if(a)go(a,+a.dataset.page)});
 document.querySelectorAll('article').forEach(a=>{
   a.querySelector('.play').onclick=()=>read(a);
   a.querySelector('.stop').onclick=stop;
@@ -198,6 +259,7 @@ function show(){
   document.querySelectorAll('article').forEach(a=>{a.hidden=a.id!==id;if(!a.hidden)found=true});
   document.getElementById('list').hidden=found;
   scrollTo(0,0);
+  if(found)go(document.getElementById(id),0);
 }
 addEventListener('hashchange',show);show();
 </script>
