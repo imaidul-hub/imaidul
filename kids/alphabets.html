@@ -40,6 +40,7 @@ footer{margin:28px 8px 12px;font-weight:700;opacity:.8}
 </style>
 </head>
 <body>
+<p><a href="index.html" style="color:inherit">⬅ সূচিপত্র</a></p>
 <h1>আমার অক্ষরের বই 🎈</h1>
 <p>অক্ষরে চাপ দাও আর শোনো!</p>
 <div id="now" aria-live="polite">👇</div>
@@ -64,8 +65,9 @@ let voices=[],timer;
 if(tts){const load=()=>voices=tts.getVoices();load();tts.onvoiceschanged=load}
 function say(text){
   if(!tts)return;tts.cancel();
-  const u=new SpeechSynthesisUtterance(text);u.lang='en-US';u.rate=.8;
-  const v=voices.find(v=>v.lang.startsWith('en'));if(v)u.voice=v;
+  const u=new SpeechSynthesisUtterance(text);u.lang='en-US';u.rate=.6;u.pitch=1.15;
+  const en=voices.filter(v=>v.lang.startsWith('en'));
+  const v=en.find(v=>/female|samantha|zira|google us english/i.test(v.name))||en.find(v=>v.lang.replace('_','-')=='en-US')||en[0];if(v)u.voice=v;
   tts.speak(u);
 }
 const name=l=>l=='A'?'Ay':l;
@@ -73,7 +75,7 @@ function play([L,en,bn,pic],b){
   document.querySelector('.on')?.classList.remove('on');b.classList.add('on');
   $('now').textContent=`${pic} ${L} for ${en} (${bn})`;
   if(!tts)$('now').textContent+=' — এই ব্রাউজারে শব্দ শোনা যাবে না';
-  say(`${name(L)} for ${en}`);
+  say(`${name(L)}... for... ${en}.`);
 }
 const btns=d.map((x,i)=>{
   const [L,en,,pic]=x,b=document.createElement('button');
@@ -90,7 +92,7 @@ $('all').onclick=()=>{
   const next=()=>{
     if(i==26)return stop();
     play(d[i],btns[i]);btns[i].scrollIntoView({block:'center'});i++;
-    timer=setTimeout(next,2500);
+    timer=setTimeout(next,3500);
   };
   next();$('all').textContent='⏹ থামাও';
 };
