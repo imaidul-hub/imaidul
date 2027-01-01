@@ -134,13 +134,14 @@ const REC=['kathuria'];
 let audio=null,run=0;
 // প্রতিটি সেকশনের অডিও ফাইল (ক্রম অনুযায়ী)। নাম আলাদা হলে এখানে বদলান।
 const PARTS={sheyal:['fox1.mp3','fox2.mp3','fox3.mp3','fox4.mp3','fox5.mp3'],kukur:['dog1.mp3','dog2.mp3','dog3.mp3','dog4.mp3','dog5.mp3']};
-function playPart(a,i,next){
+const player=new Audio(); // একটিই প্লেয়ার, যাতে অটো প্লে ব্লক না হয়
+function playPart(a,i,next,retried){
   stop();
   const mine=run, pg=a.querySelectorAll('.pg')[i], file=PARTS[a.id][i];
   const msg=a.querySelector('.msg');msg.textContent='';
   pg.classList.add('playing');
-  audio=new Audio(encodeURIComponent(file));
-  audio.onended=()=>{
+  audio=player;
+  player.onended=()=>{
     if(mine!==run)return;
     pg.classList.remove('playing');
     if(next&&i+1<PARTS[a.id].length){
@@ -148,10 +149,14 @@ function playPart(a,i,next){
       playPart(a,i+1,true);
     }
   };
-  audio.play().catch(()=>{
+  player.src=encodeURIComponent(file);
+  player.play().catch(err=>{
     if(mine!==run)return;
+    if(!retried&&err.name!=='NotAllowedError'){setTimeout(()=>{if(mine===run)playPart(a,i,next,true)},700);return}
     pg.classList.remove('playing');
-    msg.textContent='অডিও পাওয়া যায়নি: '+file;
+    msg.textContent=err.name==='NotAllowedError'
+      ?'অটো প্লে আটকে গেছে। '+(i+1)+' নম্বর অংশে ট্যাপ করুন।'
+      :'অডিও চালানো গেল না: '+file+' ('+err.name+')';
   });
 }
 function stop(){document.querySelectorAll('.playing').forEach(p=>p.classList.remove('playing'));run++;if(audio){audio.pause();audio=null}if(app)app.cancel();else if(tts)tts.cancel()}
