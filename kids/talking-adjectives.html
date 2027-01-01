@@ -152,6 +152,11 @@ function result(){
   const msg=p>=80?'বাহ! চমৎকার!':p>=50?'ভালো হয়েছে, আরও চেষ্টা করো।':'আবার শিখে চেষ্টা করো।';
   add('div',p>=80?'🏆':p>=50?'👏':'💪','pic');add('h2','তোমার নম্বর');
   add('div',`${bang(score)}/${bang(list.length)}`,'mark');add('p',msg);
+  list.forEach((q,i)=>{
+    const ok=picks[i]==q[0];
+    const r=add('div',`${ok?'✅':'❌'} ${q[2]} ${q[1]}\nতোমার উত্তর: ${picks[i]}${ok?'':`\nসঠিক উত্তর: ${q[0]}`}`);
+    r.style.cssText=`white-space:pre-line;text-align:left;font-size:18px;color:#14293d;margin:8px 0;padding:10px 12px;border-radius:14px;border:2px solid ${ok?'#0f7a4a':'#c0392b'};background:${ok?'#e3f6ea':'#fdeaea'}`;
+  });
   const tell=()=>{
     if(!tts)return;tts.cancel();
     if(!voices.length||voices.some(v=>v.lang.startsWith('bn')))say(`তুমি ${bang(list.length)} নম্বরের মধ্যে ${bang(score)} নম্বর পেয়েছো। ${msg}`,'bn-BD');
