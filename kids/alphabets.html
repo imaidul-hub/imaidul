@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<script>
+if (window.Android && Android.speak) {
+  window.SpeechSynthesisUtterance = function (t) { this.text = t; this.lang = 'en-US'; this.rate = 1; };
+  Object.defineProperty(window, 'speechSynthesis', { configurable: true, value: {
+    getVoices: () => [],
+    speak: u => Android.speak(u.text, u.lang, u.rate),
+    cancel: () => Android.cancel()
+  }});
+}
+</script>
+<title>আমার অক্ষরের বই</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#eef6ff;--card:#fff;--ink:#14284b;--hi:#ffd84d;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--bg:#101b33;--card:#1b2a4a;--ink:#eef4ff;color-scheme:dark}}
+body{margin:0;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px);background:var(--bg);color:var(--ink);font-family:system-ui,sans-serif;text-align:center}
+h1{margin:12px 8px 4px;font-size:2.2rem}
+p{margin:6px 8px;font-size:1.2rem}
+#now{position:sticky;top:env(safe-area-inset-top,0px);z-index:1;background:var(--hi);color:#14284b;padding:12px;font-size:1.6rem;font-weight:700}
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:14px;padding:12px;max-width:1000px;margin:auto}
+button{font:inherit;color:#14284b;cursor:pointer}
+#grid button{background:var(--c);border:5px solid #fff;border-radius:28px;padding:10px 4px;box-shadow:0 6px 0 #0003}
+#grid button:active{transform:translateY(4px);box-shadow:0 2px 0 #0003}
+#grid button.on{background:var(--hi)}
+#grid strong{display:block;font-size:2.6rem}
+#grid i{display:block;font-style:normal;font-size:3.4rem;line-height:1.3}
+#grid img{display:block;width:100%;aspect-ratio:1;object-fit:contain;background:#fff;border-radius:18px}
+#quiz img{width:220px;height:220px;object-fit:contain;background:#fff;border-radius:18px}
+#grid b{display:block;font-size:1.3rem}
+.big{display:block;margin:12px auto;padding:12px 28px;font-size:1.3rem;font-weight:700;background:#ffd9cc;border:3px solid #ff8a65;border-radius:99px}
+#quiz{position:fixed;inset:0;z-index:9;overflow:auto;background:var(--bg);padding:24px 16px}
+#quiz[hidden]{display:none}
+#quiz .pic{font-size:5rem}
+#quiz button{display:block;width:100%;max-width:360px;margin:10px auto;padding:12px;font-size:1.8rem;font-weight:700;background:#fff;border:3px solid #2f6fd0;border-radius:18px}
+footer{margin:28px 8px 12px;font-weight:700;opacity:.8}
+</style>
+</head>
+<body>
+<h1>আমার অক্ষরের বই 🎈</h1>
+<p>অক্ষরে চাপ দাও আর শোনো!</p>
+<div id="now" aria-live="polite">👇</div>
+<button class="big" id="all">▶ সব অক্ষর শোনো</button>
+<button class="big" id="qb">🎯 কুইজ দাও</button>
+<div id="grid"></div>
+<div id="quiz" hidden></div>
+<footer><span lang="en">Made by</span> মেহেরিশের বাবা<br><small>ছবি: Wikipedia / Wikimedia Commons</small></footer>
+<script>
+const d="Apple,আপেল,🍎;Ball,বল,⚽;Cat,বিড়াল,🐱;Dog,কুকুর,🐶;Elephant,হাতি,🐘;Fish,মাছ,🐟;Goat,ছাগল,🐐;Hat,টুপি,🎩;Ice cream,আইসক্রিম,🍦;Juice,ফলের রস,🧃;Kite,ঘুড়ি,🪁;Lion,সিংহ,🦁;Mango,আম,🥭;Nose,নাক,👃;Orange,কমলা,🍊;Parrot,টিয়া,🦜;Queen,রানি,👸;Rabbit,খরগোশ,🐰;Sun,সূর্য,☀️;Tiger,বাঘ,🐯;Umbrella,ছাতা,☂️;Violin,বেহালা,🎻;Watch,ঘড়ি,⌚;Xylophone,জাইলোফোন,🎼;Yo-yo,ইয়ো-ইয়ো,🪀;Zebra,জেব্রা,🦓"
+.split(';').map((s,i)=>[String.fromCharCode(65+i),...s.split(',')]);
+const W="Apple,Ball,Cat,Dog,Elephant,Fish,Goat,Hat,Ice_cream,Juice,Kite,Lion,Mango,Human_nose,Orange_(fruit),Parrot,Queen_regnant,Rabbit,Sun,Tiger,Umbrella,Violin,Watch,Xylophone,Yo-yo,Zebra".split(',');
+// নিজের ছবি দিতে চাইলে img/A.jpg, img/B.jpg ... রাখুন
+const found={};
+const url=L=>found[L]||=fetch('https://en.wikipedia.org/api/rest_v1/page/summary/'+W[L.charCodeAt(0)-65]).then(r=>r.json()).then(j=>j.thumbnail.source);
+function photo(box,L,alt){
+  const show=(src,fail)=>{const m=new Image();m.crossOrigin='anonymous';m.alt=alt;m.onload=()=>box.replaceChildren(m);m.onerror=fail||null;m.src=src};
+  show(`img/${L}.jpg`,()=>url(L).then(u=>show(u)).catch(()=>{delete found[L]}));
+}
+const $=id=>document.getElementById(id),tts=window.speechSynthesis;
+let voices=[],timer;
+if(tts){const load=()=>voices=tts.getVoices();load();tts.onvoiceschanged=load}
+function say(text){
+  if(!tts)return;tts.cancel();
+  const u=new SpeechSynthesisUtterance(text);u.lang='en-US';u.rate=.8;
+  const v=voices.find(v=>v.lang.startsWith('en'));if(v)u.voice=v;
+  tts.speak(u);
+}
+const name=l=>l=='A'?'Ay':l;
+function play([L,en,bn,pic],b){
+  document.querySelector('.on')?.classList.remove('on');b.classList.add('on');
+  $('now').textContent=`${pic} ${L} for ${en} (${bn})`;
+  if(!tts)$('now').textContent+=' — এই ব্রাউজারে শব্দ শোনা যাবে না';
+  say(`${name(L)} for ${en}`);
+}
+const btns=d.map((x,i)=>{
+  const [L,en,,pic]=x,b=document.createElement('button');
+  b.style.setProperty('--c',['#ff8a65','#66d17a','#5cc8f2','#c79bf2'][i%4]);
+  b.innerHTML=`<strong lang="en">${L}</strong><i aria-hidden="true">${pic}</i><b lang="en">${en}</b>`;
+  photo(b.querySelector('i'),L,en);
+  b.onclick=()=>{stop();play(x,b)};
+  $('grid').append(b);return b;
+});
+function stop(){clearTimeout(timer);timer=0;$('all').textContent='▶ সব অক্ষর শোনো'}
+$('all').onclick=()=>{
+  if(timer){stop();tts?.cancel();return}
+  let i=0;
+  const next=()=>{
+    if(i==26)return stop();
+    play(d[i],btns[i]);btns[i].scrollIntoView({block:'center'});i++;
+    timer=setTimeout(next,2500);
+  };
+  next();$('all').textContent='⏹ থামাও';
+};
+const mix=a=>[...a].map(x=>[Math.random(),x]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]);
+const bang=n=>String(n).replace(/\d/g,c=>'০১২৩৪৫৬৭৮৯'[c]);
+let list,n,score;
+function add(tag,text,fn,cls){const e=document.createElement(tag);e.textContent=text;e.onclick=fn||null;if(cls)e.className=cls;$('quiz').append(e);return e}
+const close=()=>{tts?.cancel();$('quiz').hidden=true};
+function start(){stop();list=mix(d).slice(0,5);n=score=0;$('quiz').hidden=false;ask()}
+function ask(){
+  $('quiz').textContent='';
+  if(n==5){add('div','🏆',null,'pic');add('h2',`তোমার নম্বর ${bang(score)}/৫`);add('button','আবার দাও',start);add('button','শেখায় ফিরে যাও',close);return}
+  const [L,en,,pic]=list[n];
+  add('p',`প্রশ্ন ${bang(n+1)}/৫`);photo(add('div',pic,null,'pic'),L,'ছবি');add('h2',`${en} কোন অক্ষর দিয়ে শুরু?`);
+  let done=false;
+  mix([L,...mix(d.map(x=>x[0]).filter(x=>x!=L)).slice(0,2)]).forEach(o=>add('button',o,e=>{
+    if(done)return;done=true;
+    const ok=o==L;if(ok)score++;
+    e.target.textContent=o+(ok?' ✅':' ❌');
+    say(ok?`Yes! ${name(L)} for ${en}`:`No. ${name(L)} for ${en}`);
+    add('button','পরেরটা ➡️',()=>{n++;ask()});
+  }));
+  add('button','বন্ধ করুন',close);
+}
+$('qb').onclick=start;
+</script>
+<script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});</script>
+</body>
+</html>
