@@ -22,6 +22,8 @@ b{color:#b80000}
 .bar{position:sticky;top:env(safe-area-inset-top,0px);background:var(--bg);padding:8px 0;z-index:2}
 .bar button{font:700 1.4rem "Noto Serif Bengali",serif;border:4px solid #fff;border-radius:99px;padding:8px 18px;margin:0 5px;background:#ffd84d;color:#14284b;box-shadow:0 4px 0 #0003;cursor:pointer}
 .bar .stop{background:#ffb3c7}
+#sheyal .pg{cursor:pointer;-webkit-tap-highlight-color:transparent}
+.pg.playing{border-color:#ffb703;box-shadow:0 0 0 5px #ffb703}
 </style>
 </head>
 <body>
@@ -130,8 +132,31 @@ let voices=[];
 if(!app&&tts){const load=()=>voices=tts.getVoices();load();tts.onvoiceschanged=load}
 const REC=['kathuria'];
 let audio=null,run=0;
-function stop(){run++;if(audio){audio.pause();audio=null}if(app)app.cancel();else if(tts)tts.cancel()}
+// প্রতিটি সেকশনের অডিও ফাইল (ক্রম অনুযায়ী)। নাম আলাদা হলে এখানে বদলান।
+const PARTS={sheyal:['fox1.mp3','fox2.mp3','fox3.mp3','fox4.mp3','fox5.mp3']};
+function playPart(a,i,next){
+  stop();
+  const mine=run, pg=a.querySelectorAll('.pg')[i], file=PARTS[a.id][i];
+  const msg=a.querySelector('.msg');msg.textContent='';
+  pg.classList.add('playing');
+  audio=new Audio(encodeURIComponent(file));
+  audio.onended=()=>{
+    if(mine!==run)return;
+    pg.classList.remove('playing');
+    if(next&&i+1<PARTS[a.id].length){
+      a.querySelectorAll('.pg')[i+1].scrollIntoView({behavior:'smooth',block:'center'});
+      playPart(a,i+1,true);
+    }
+  };
+  audio.play().catch(()=>{
+    if(mine!==run)return;
+    pg.classList.remove('playing');
+    msg.textContent='অডিও পাওয়া যায়নি: '+file;
+  });
+}
+function stop(){document.querySelectorAll('.playing').forEach(p=>p.classList.remove('playing'));run++;if(audio){audio.pause();audio=null}if(app)app.cancel();else if(tts)tts.cancel()}
 function read(a){
+  if(PARTS[a.id]){playPart(a,0,true);return}
   stop();
   if(!REC.includes(a.id)){speakText(a);return}
   const mine=run;
@@ -154,6 +179,11 @@ function speakText(a){
 document.querySelectorAll('article').forEach(a=>{
   a.querySelector('.play').onclick=()=>read(a);
   a.querySelector('.stop').onclick=stop;
+  if(PARTS[a.id])a.querySelectorAll('.pg').forEach((pg,i)=>{
+    pg.tabIndex=0;pg.setAttribute('role','button');
+    pg.onclick=()=>playPart(a,i,false);
+    pg.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();playPart(a,i,false)}};
+  });
 });
 addEventListener('pagehide',stop);
 function show(){
